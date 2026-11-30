@@ -43,4 +43,6 @@ interface TransactionRepositoryInterface
      * Обновить транзакцию
      */
     public function update(Transaction $transaction, array $data): Transaction;
+
+    public function findByIdempotencyKey(string $key): ?Transaction;
 }

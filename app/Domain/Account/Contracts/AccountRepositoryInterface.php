@@ -34,4 +34,6 @@ interface AccountRepositoryInterface
     public function update(Account $account, array $data): Account;
 
     public function create(array $data): Account;
+
+    public function findByIdForUpdate(int $id): ?Account;
 }

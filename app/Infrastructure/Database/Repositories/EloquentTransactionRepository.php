@@ -66,4 +66,11 @@ final readonly class EloquentTransactionRepository implements TransactionReposit
         $transaction->update($data);
         return $transaction->fresh();
     }
+
+    public function findByIdempotencyKey(string $key): ?Transaction
+    {
+        return $this->model->query()
+            ->where('idempotency_key', $key)
+            ->first();
+    }
 }

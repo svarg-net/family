@@ -66,4 +66,9 @@ final readonly class EloquentAccountRepository implements AccountRepositoryInter
     {
         return $this->model->create($data);
     }
+
+    public function findByIdForUpdate(int $id): ?Account
+    {
+        return $this->model->query()->where('id', $id)->lockForUpdate()->first();
+    }
 }
