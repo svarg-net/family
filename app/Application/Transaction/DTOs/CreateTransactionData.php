@@ -12,27 +12,27 @@ use InvalidArgumentException;
 final readonly class CreateTransactionData
 {
     public function __construct(
-        public string $title,
-        public ?string $description,
-        public Money $amount,
-        public TransactionType $type,
-        public int $accountId,
-        public ?int $transferToAccountId,
-        public ?int $categoryId,
-        public User $user,
+        public string              $title,
+        public ?string             $description,
+        public Money               $amount,
+        public TransactionType     $type,
+        public int                 $accountId,
+        public ?int                $transferToAccountId,
+        public ?int                $categoryId,
+        public User                $user,
         public ?\DateTimeInterface $transactionDate = null,
-    ) {
-        // БИЗНЕС-ПРАВИЛО: Для transfer обязателен target account
+        public ?string             $idempotencyKey = null,
+        public ?string             $fiscalFingerprint = null,
+    )
+    {
         if ($this->type === TransactionType::TRANSFER && $this->transferToAccountId === null) {
             throw new InvalidArgumentException('Для перевода между счетами необходимо указать целевой счёт.');
         }
 
-        // БИЗНЕС-ПРАВИЛО: Сумма транзакции должна быть положительной
         if ($this->amount->amount() <= 0) {
             throw new InvalidArgumentException('Сумма транзакции должна быть положительной.');
         }
 
-        // БИЗНЕС-ПРАВИЛО: Нельзя перевести на тот же счёт
         if ($this->type === TransactionType::TRANSFER && $this->accountId === $this->transferToAccountId) {
             throw new InvalidArgumentException('Нельзя перевести средства на тот же счёт.');
         }
@@ -51,6 +51,8 @@ final readonly class CreateTransactionData
             'category_id' => $this->categoryId,
             'user_id' => $this->user->id,
             'transaction_date' => $this->transactionDate ?? now(),
+            'idempotency_key' => $this->idempotencyKey,
+            'fiscal_fingerprint' => $this->fiscalFingerprint,
         ];
     }
 }

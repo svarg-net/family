@@ -83,6 +83,8 @@ final readonly class TransactionController
                 transactionDate: $request->validated('transaction_date')
                     ? new \DateTimeImmutable($request->validated('transaction_date'))
                     : null,
+                idempotencyKey: $request->validated('idempotency_key'),
+                fiscalFingerprint: $request->validated('fiscal_fingerprint'),
             );
 
             $transaction = $this->createTransactionAction->execute($dto);
@@ -90,10 +92,10 @@ final readonly class TransactionController
             return response()->json(new TransactionResource($transaction), 201);
 
         } catch (InvalidArgumentException $e) {
-            return response()->json([
-                'message' => $e->getMessage(),
-            ], 400);
-
+            if (str_contains($e->getMessage(), 'Этот чек уже был добавлен')) {
+                return response()->json(['message' => $e->getMessage()], 409);
+            }
+            return response()->json(['message' => $e->getMessage()], 400);
         } catch (ModelNotFoundException $e) {
             return response()->json([
                 'message' => $e->getMessage(),

@@ -11,7 +11,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'title', 'description', 'amount', 'type', 'transaction_date',
-    'account_id', 'category_id', 'user_id', 'transfer_to_account_id'
+    'account_id', 'category_id', 'user_id', 'transfer_to_account_id',
+    'idempotency_key', 'fiscal_fingerprint'
 ])]
 class Transaction extends Model
 {
