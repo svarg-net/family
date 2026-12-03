@@ -1,17 +1,28 @@
 <?php
 
 use App\Presentation\Http\Controllers\AccountController;
+use App\Presentation\Http\Controllers\AuthController;
 use App\Presentation\Http\Controllers\FamilyController;
+use App\Presentation\Http\Controllers\SocialAuthController;
 use App\Presentation\Http\Controllers\TaskController;
 use App\Presentation\Http\Controllers\TransactionController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+Route::prefix('auth')->group(function () {
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login']);
+
+    // OAuth маршруты (VK, Google, Yandex)
+    Route::get('/{provider}/redirect', [SocialAuthController::class, 'redirect']);
+    Route::get('/{provider}/callback', [SocialAuthController::class, 'callback']);
+});
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::get('/user', fn(Request $request) => $request->user());
+
     Route::get('/tasks', [TaskController::class, 'index']);
     Route::post('/tasks', [TaskController::class, 'store']);
     Route::patch('/tasks/{id}/status', [TaskController::class, 'updateStatus']);

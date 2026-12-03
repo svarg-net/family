@@ -10,7 +10,9 @@
         "laravel/framework": "^13.17",
         "laravel/octane": "^2.25",
         "laravel/sanctum": "^4.0",
+        "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0",
+        "socialiteproviders/vkontakte": "^5.1",
         "spiral/roadrunner-cli": "^3.1",
         "spiral/roadrunner-http": "^4.2"
     },
