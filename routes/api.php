@@ -3,6 +3,7 @@
 use App\Presentation\Http\Controllers\AccountController;
 use App\Presentation\Http\Controllers\AuthController;
 use App\Presentation\Http\Controllers\FamilyController;
+use App\Presentation\Http\Controllers\ShoppingListController;
 use App\Presentation\Http\Controllers\SocialAuthController;
 use App\Presentation\Http\Controllers\TaskController;
 use App\Presentation\Http\Controllers\TransactionController;
@@ -44,4 +45,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/transactions', [TransactionController::class, 'store']);
     Route::delete('/transactions/{id}', [TransactionController::class, 'destroy']);
     Route::put('/transactions/{id}', [TransactionController::class, 'update']);
+
+    Route::get('/shopping-lists', [ShoppingListController::class, 'index']);
+    Route::post('/shopping-lists', [ShoppingListController::class, 'store']);
+    Route::get('/shopping-lists/{id}', [ShoppingListController::class, 'show']);
+    Route::post('/shopping-lists/{id}/items', [ShoppingListController::class, 'addItem']);
+    Route::patch('/shopping-lists/{listId}/items/{itemId}/toggle', [ShoppingListController::class, 'toggleItem']);
+    Route::delete('/shopping-lists/{listId}/items/{itemId}', [ShoppingListController::class, 'deleteItem']);
 });
