@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Fillable(['name', 'description', 'visibility', 'status', 'user_id', 'family_id'])]
 class ShoppingList extends Model
 {
-    use HasFactory, SoftDeletes;
+    use SoftDeletes;
 
     protected function casts(): array
     {
@@ -35,5 +34,18 @@ class ShoppingList extends Model
     public function items(): HasMany
     {
         return $this->hasMany(ShoppingItem::class, 'shopping_list_id');
+    }
+
+    public function canEdit(User $user): bool
+    {
+        if ($this->visibility === 'private') {
+            return $this->user_id === $user->id;
+        }
+
+        if ($this->visibility === 'family' && $this->family_id) {
+            return $this->family->members()->where('user_id', $user->id)->exists();
+        }
+
+        return false;
     }
 }

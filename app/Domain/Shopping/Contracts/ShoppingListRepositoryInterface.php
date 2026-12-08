@@ -9,18 +9,10 @@ use Illuminate\Support\Collection;
 
 interface ShoppingListRepositoryInterface
 {
-    /**
-     * Создать новый список покупок
-     */
     public function create(array $data): ShoppingList;
-
-    /**
-     * Получить активные списки пользователя (личные + семейные)
-     */
-    public function getActiveForUser(int $userId, ?int $familyId = null): Collection;
-
-    /**
-     * Отметить список как завершенный
-     */
-    public function markAsCompleted(ShoppingList $list): ShoppingList;
+    public function findById(int $id): ?ShoppingList;
+    public function getByFamily(int $familyId, bool $activeOnly = true): Collection;
+    public function getByUser(int $userId, bool $activeOnly = true): Collection;
+    public function update(ShoppingList $list, array $data): ShoppingList;
+    public function delete(ShoppingList $list): bool;
 }
