@@ -7,12 +7,17 @@ namespace App\Presentation\Http\Controllers;
 use App\Application\Shopping\Actions\AddShoppingItemAction;
 use App\Application\Shopping\Actions\CheckListCompletionAction;
 use App\Application\Shopping\Actions\CreateShoppingListAction;
+use App\Application\Shopping\Actions\DeleteShoppingListAction;
 use App\Application\Shopping\Actions\ToggleItemCheckedAction;
+use App\Application\Shopping\Actions\UpdateShoppingItemAction;
 use App\Domain\Shopping\Contracts\ShoppingItemRepositoryInterface;
 use App\Domain\Shopping\Contracts\ShoppingListRepositoryInterface;
+use App\Models\ShoppingListEvent;
 use App\Presentation\Http\Requests\AddShoppingItemRequest;
 use App\Presentation\Http\Requests\CreateShoppingListRequest;
+use App\Presentation\Http\Requests\UpdateShoppingItemRequest;
 use App\Presentation\Http\Resources\ShoppingItemResource;
+use App\Presentation\Http\Resources\ShoppingListEventResource;
 use App\Presentation\Http\Resources\ShoppingListResource;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -27,8 +32,9 @@ final readonly class ShoppingListController
     public function __construct(
         private CreateShoppingListAction $createListAction,
         private AddShoppingItemAction $addItemAction,
+        private UpdateShoppingItemAction $updateItemAction,
         private ToggleItemCheckedAction $toggleItemAction,
-        private CheckListCompletionAction $checkCompletionAction,
+        private DeleteShoppingListAction $deleteListAction,
         private ShoppingListRepositoryInterface $listRepository,
         private ShoppingItemRepositoryInterface $itemRepository,
     ) {}
@@ -57,10 +63,8 @@ final readonly class ShoppingListController
     {
         $userId = $request->user()->id;
 
-        // Получаем личные списки
         $personalLists = $this->listRepository->getByUser($userId);
 
-        // Получаем семейные списки (если пользователь в семьях)
         $familyLists = collect();
         $families = $request->user()->families ?? collect();
 
@@ -78,21 +82,21 @@ final readonly class ShoppingListController
     /**
      * GET /api/shopping-lists/{id}
      */
-    public function show(int $id, Request $request): JsonResource
+    public function show(int $id, Request $request): JsonResponse
     {
         $list = $this->listRepository->findById($id);
 
         if (!$list) {
-            abort(404, 'Список покупок не найден');
+            return response()->json(['message' => 'Список покупок не найден'], 404);
         }
 
         if (!$list->canEdit($request->user())) {
-            abort(403, 'Доступ запрещён');
+            return response()->json(['message' => 'Доступ запрещён'], 403);
         }
 
-        $list->load('items');
+        $list->load(['items', 'user', 'family']);
 
-        return new ShoppingListResource($list);
+        return response()->json(new ShoppingListResource($list), 200);
     }
 
     /**
@@ -152,5 +156,68 @@ final readonly class ShoppingListController
         $this->itemRepository->delete($item);
 
         return response()->json(['message' => 'Товар удалён'], 200);
+    }
+
+    /**
+     * PUT /api/shopping-lists/{listId}/items/{itemId}
+     */
+    public function updateItem(int $listId, int $itemId, UpdateShoppingItemRequest $request): JsonResponse
+    {
+        try {
+            $item = $this->updateItemAction->execute($itemId, $request->validated(), $request->user());
+
+            return response()->json(new ShoppingItemResource($item), 200);
+
+        } catch (ModelNotFoundException $e) {
+            return response()->json(['message' => $e->getMessage()], 404);
+
+        } catch (AuthorizationException $e) {
+            return response()->json(['message' => $e->getMessage()], 403);
+
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
+    }
+
+    /**
+     * DELETE /api/shopping-lists/{id}
+     */
+    public function destroy(int $id, Request $request): JsonResponse
+    {
+        try {
+            $this->deleteListAction->execute($id, $request->user());
+
+            return response()->json(['message' => 'Список удалён'], 200);
+
+        } catch (ModelNotFoundException $e) {
+            return response()->json(['message' => $e->getMessage()], 404);
+
+        } catch (AuthorizationException $e) {
+            return response()->json(['message' => $e->getMessage()], 403);
+        }
+    }
+
+    /**
+     * GET /api/shopping-lists/{id}/history
+     */
+    public function history(int $id, Request $request): AnonymousResourceCollection
+    {
+        $list = $this->listRepository->findById($id);
+
+        if (!$list) {
+            abort(404, 'Список покупок не найден');
+        }
+
+        if (!$list->canEdit($request->user())) {
+            abort(403, 'Доступ запрещён');
+        }
+
+        $events = ShoppingListEvent::query()
+            ->where('shopping_list_id', $id)
+            ->with('user')
+            ->orderBy('created_at', 'desc')
+            ->paginate(50);
+
+        return ShoppingListEventResource::collection($events);
     }
 }

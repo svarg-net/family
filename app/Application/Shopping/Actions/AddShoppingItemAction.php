@@ -6,6 +6,8 @@ namespace App\Application\Shopping\Actions;
 
 use App\Domain\Shopping\Contracts\ShoppingItemRepositoryInterface;
 use App\Domain\Shopping\Contracts\ShoppingListRepositoryInterface;
+use App\Domain\Shopping\Enums\ShoppingListEventType;
+use App\Domain\Shopping\Services\ShoppingListEventLogger;
 use App\Models\ShoppingItem;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -16,8 +18,11 @@ final readonly class AddShoppingItemAction
 {
     public function __construct(
         private ShoppingItemRepositoryInterface $itemRepository,
-        private ShoppingListRepositoryInterface $listRepository
-    ) {}
+        private ShoppingListRepositoryInterface $listRepository,
+        private ShoppingListEventLogger         $eventLogger
+    )
+    {
+    }
 
     /**
      * @throws ModelNotFoundException
@@ -43,6 +48,16 @@ final readonly class AddShoppingItemAction
         $data['shopping_list_id'] = $listId;
         $data['added_by'] = $user->id;
 
-        return $this->itemRepository->create($data);
+        $item = $this->itemRepository->create($data);
+
+        $this->eventLogger->log(
+            $listId,
+            $user,
+            ShoppingListEventType::ITEM_ADDED,
+            "{$user->name} добавил(а) товар '{$item->name}'",
+            ['item_id' => $item->id, 'item_name' => $item->name, 'quantity' => $item->quantity, 'unit' => $item->unit]
+        );
+
+        return $item;
     }
 }
