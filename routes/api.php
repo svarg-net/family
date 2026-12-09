@@ -49,7 +49,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/shopping-lists', [ShoppingListController::class, 'index']);
     Route::post('/shopping-lists', [ShoppingListController::class, 'store']);
     Route::get('/shopping-lists/{id}', [ShoppingListController::class, 'show']);
+    Route::delete('/shopping-lists/{id}', [ShoppingListController::class, 'destroy']);
+    Route::get('/shopping-lists/{id}/history', [ShoppingListController::class, 'history']);
     Route::post('/shopping-lists/{id}/items', [ShoppingListController::class, 'addItem']);
+    Route::put('/shopping-lists/{listId}/items/{itemId}', [ShoppingListController::class, 'updateItem']);
     Route::patch('/shopping-lists/{listId}/items/{itemId}/toggle', [ShoppingListController::class, 'toggleItem']);
-    Route::delete('/shopping-lists/{listId}/items/{itemId}', [ShoppingListController::class, 'deleteItem']);
-});
+    Route::delete('/shopping-lists/{listId}/items/{itemId}', [ShoppingListController::class, 'deleteItem']);});
