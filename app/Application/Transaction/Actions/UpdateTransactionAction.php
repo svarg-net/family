@@ -17,8 +17,10 @@ final readonly class UpdateTransactionAction
 {
     public function __construct(
         private TransactionRepositoryInterface $transactionRepository,
-        private AccountRepositoryInterface $accountRepository,
-    ) {}
+        private AccountRepositoryInterface     $accountRepository,
+    )
+    {
+    }
 
     /**
      * @throws ModelNotFoundException
@@ -43,7 +45,8 @@ final readonly class UpdateTransactionAction
         $finalType = $newData->type ?? TransactionType::from($transaction->type->value);
         $finalAccountId = $newData->accountId ?? $transaction->account_id;
         $finalTransferToAccountId = $newData->transferToAccountId ?? $transaction->transfer_to_account_id;
-        $finalCategoryId = $newData->categoryId ?? $transaction->category_id;
+        $finalExpenseCategoryId = $newData->expenseCategoryId ?? $transaction->expense_category_id;
+        $finalIncomeCategoryId = $newData->incomeCategoryId ?? $transaction->income_category_id;
         $finalTransactionDate = $newData->transactionDate ?? $transaction->transaction_date;
 
         $oldAccount = $this->accountRepository->findById($transaction->account_id);
@@ -133,12 +136,13 @@ final readonly class UpdateTransactionAction
             'type' => $finalType->value,
             'account_id' => $finalAccountId,
             'transfer_to_account_id' => $finalTransferToAccountId,
-            'category_id' => $finalCategoryId,
+            'expense_category_id' => $finalExpenseCategoryId,
+            'income_category_id' => $finalIncomeCategoryId,
             'transaction_date' => $finalTransactionDate,
         ];
 
         $updatedTransaction = $this->transactionRepository->update($transaction, $updateData);
 
-        return $updatedTransaction->fresh(['account', 'transferToAccount', 'category']);
+        return $updatedTransaction->fresh(['account', 'transferToAccount', 'expenseCategory', 'incomeCategory']);
     }
 }

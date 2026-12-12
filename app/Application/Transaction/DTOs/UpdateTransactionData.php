@@ -10,13 +10,16 @@ use App\Domain\Transaction\ValueObjects\Money;
 final readonly class UpdateTransactionData
 {
     public function __construct(
-        public ?string $title,
-        public ?string $description,
-        public ?Money $amount,
-        public ?TransactionType $type,
-        public ?int $accountId,
-        public ?int $transferToAccountId,
-        public ?int $categoryId,
+        public ?string             $title,
+        public ?string             $description,
+        public ?Money              $amount,
+        public ?TransactionType    $type,
+        public ?int                $accountId,
+        public ?int                $transferToAccountId,
+        public ?int                $expenseCategoryId,
+        public ?int                $incomeCategoryId,
         public ?\DateTimeInterface $transactionDate,
-    ) {}
+    )
+    {
+    }
 }

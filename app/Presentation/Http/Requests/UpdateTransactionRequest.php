@@ -25,9 +25,20 @@ final class UpdateTransactionRequest extends FormRequest
             'currency' => ['sometimes', 'nullable', 'string', 'size:3'],
             'type' => ['sometimes', 'nullable', 'string', 'in:' . $typeRules],
             'account_id' => ['sometimes', 'nullable', 'integer', 'exists:accounts,id'],
-            'transfer_to_account_id' => ['sometimes', 'nullable', 'integer', 'exists:accounts,id'],
-            'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
+            'transfer_to_account_id' => ['sometimes', 'nullable', 'integer', 'exists:accounts,id', 'different:account_id'],
             'transaction_date' => ['sometimes', 'nullable', 'date'],
+            'expense_category_id' => [
+                'sometimes', 'nullable', 'integer', 'exists:expense_categories,id',
+                'required_if:type,expense',
+                'prohibited_if:type,income',
+                'prohibited_if:type,transfer'
+            ],
+            'income_category_id' => [
+                'sometimes', 'nullable', 'integer', 'exists:income_categories,id',
+                'required_if:type,income',
+                'prohibited_if:type,expense',
+                'prohibited_if:type,transfer'
+            ],
         ];
     }
 
@@ -35,6 +46,9 @@ final class UpdateTransactionRequest extends FormRequest
     {
         return [
             'amount.min' => 'Сумма транзакции должна быть положительной.',
+            'transfer_to_account_id.different' => 'Нельзя перевести средства на тот же счёт.',
+            'expense_category_id.required_if' => 'Для расхода необходимо выбрать категорию расходов.',
+            'income_category_id.required_if' => 'Для дохода необходимо выбрать категорию доходов.',
         ];
     }
 }

@@ -53,6 +53,7 @@ final readonly class TransactionController
     public function show(int $id, Request $request): JsonResource
     {
         $transaction = $this->transactionRepository->findById($id);
+        $transaction->load(['account', 'transferToAccount', 'expenseCategory', 'incomeCategory']);
 
         if (!$transaction) {
             abort(404, 'Транзакция не найдена');
@@ -78,7 +79,8 @@ final readonly class TransactionController
                 type: TransactionType::from($request->validated('type')),
                 accountId: $request->validated('account_id'),
                 transferToAccountId: $request->validated('transfer_to_account_id'),
-                categoryId: $request->validated('category_id'),
+                expenseCategoryId: $request->validated('expense_category_id'),
+                incomeCategoryId: $request->validated('income_category_id'),
                 user: $request->user(),
                 transactionDate: $request->validated('transaction_date')
                     ? new \DateTimeImmutable($request->validated('transaction_date'))
@@ -88,6 +90,7 @@ final readonly class TransactionController
             );
 
             $transaction = $this->createTransactionAction->execute($dto);
+            $transaction->load(['account', 'transferToAccount', 'expenseCategory', 'incomeCategory']);
 
             return response()->json(new TransactionResource($transaction), 201);
 
@@ -132,13 +135,15 @@ final readonly class TransactionController
                     : null,
                 accountId: $request->validated('account_id'),
                 transferToAccountId: $request->validated('transfer_to_account_id'),
-                categoryId: $request->validated('category_id'),
+                expenseCategoryId: $request->validated('expense_category_id'),
+                incomeCategoryId: $request->validated('income_category_id'),
                 transactionDate: $request->validated('transaction_date')
                     ? new \DateTimeImmutable($request->validated('transaction_date'))
                     : null,
             );
 
             $transaction = $this->updateTransactionAction->execute($id, $dto, $request->user()->id);
+            $transaction->load(['account', 'transferToAccount', 'expenseCategory', 'incomeCategory']);
 
             return response()->json(new TransactionResource($transaction), 200);
 
