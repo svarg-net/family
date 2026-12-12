@@ -2,6 +2,7 @@
 
 use App\Presentation\Http\Controllers\AccountController;
 use App\Presentation\Http\Controllers\AuthController;
+use App\Presentation\Http\Controllers\BudgetController;
 use App\Presentation\Http\Controllers\ExpenseCategoryController;
 use App\Presentation\Http\Controllers\FamilyController;
 use App\Presentation\Http\Controllers\IncomeCategoryController;
@@ -87,5 +88,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/task-categories/{id}', [TaskCategoryController::class, 'show']);
     Route::put('/task-categories/{id}', [TaskCategoryController::class, 'update']);
     Route::delete('/task-categories/{id}', [TaskCategoryController::class, 'destroy']);
+
+    // Бюджеты
+    Route::get('/budgets/status', [BudgetController::class, 'status']);
 
 });
