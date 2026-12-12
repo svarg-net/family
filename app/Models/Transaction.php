@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'title', 'description', 'amount', 'type', 'transaction_date',
-    'account_id', 'category_id', 'user_id', 'transfer_to_account_id',
+    'account_id', 'expense_category_id', 'income_category_id', 'user_id', 'transfer_to_account_id',
     'idempotency_key', 'fiscal_fingerprint'
 ])]
 class Transaction extends Model
@@ -24,7 +24,8 @@ class Transaction extends Model
             'amount' => MoneyCast::class . ':currency',
             'transaction_date' => 'datetime',
             'account_id' => 'integer',
-            'category_id' => 'integer',
+            'expense_category_id' => 'integer',
+            'income_category_id' => 'integer',
             'user_id' => 'integer',
             'transfer_to_account_id' => 'integer',
             // Если есть поле type, добавляем Enum каст:
@@ -37,9 +38,14 @@ class Transaction extends Model
         return $this->belongsTo(Account::class);
     }
 
-    public function category(): BelongsTo
+    public function expenseCategory(): BelongsTo
     {
-        return $this->belongsTo(Category::class);
+        return $this->belongsTo(ExpenseCategory::class);
+    }
+
+    public function incomeCategory(): BelongsTo
+    {
+        return $this->belongsTo(IncomeCategory::class);
     }
 
     public function user(): BelongsTo

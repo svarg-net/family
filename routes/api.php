@@ -2,9 +2,13 @@
 
 use App\Presentation\Http\Controllers\AccountController;
 use App\Presentation\Http\Controllers\AuthController;
+use App\Presentation\Http\Controllers\ExpenseCategoryController;
 use App\Presentation\Http\Controllers\FamilyController;
+use App\Presentation\Http\Controllers\IncomeCategoryController;
+use App\Presentation\Http\Controllers\ShoppingCategoryController;
 use App\Presentation\Http\Controllers\ShoppingListController;
 use App\Presentation\Http\Controllers\SocialAuthController;
+use App\Presentation\Http\Controllers\TaskCategoryController;
 use App\Presentation\Http\Controllers\TaskController;
 use App\Presentation\Http\Controllers\TransactionController;
 use Illuminate\Http\Request;
@@ -54,4 +58,34 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/shopping-lists/{id}/items', [ShoppingListController::class, 'addItem']);
     Route::put('/shopping-lists/{listId}/items/{itemId}', [ShoppingListController::class, 'updateItem']);
     Route::patch('/shopping-lists/{listId}/items/{itemId}/toggle', [ShoppingListController::class, 'toggleItem']);
-    Route::delete('/shopping-lists/{listId}/items/{itemId}', [ShoppingListController::class, 'deleteItem']);});
+    Route::delete('/shopping-lists/{listId}/items/{itemId}', [ShoppingListController::class, 'deleteItem']);
+
+    // Категории расходов
+    Route::get('/expense-categories', [ExpenseCategoryController::class, 'index']);
+    Route::post('/expense-categories', [ExpenseCategoryController::class, 'store']);
+    Route::get('/expense-categories/{id}', [ExpenseCategoryController::class, 'show']);
+    Route::put('/expense-categories/{id}', [ExpenseCategoryController::class, 'update']);
+    Route::delete('/expense-categories/{id}', [ExpenseCategoryController::class, 'destroy']);
+
+// Категории доходов
+    Route::get('/income-categories', [IncomeCategoryController::class, 'index']);
+    Route::post('/income-categories', [IncomeCategoryController::class, 'store']);
+    Route::get('/income-categories/{id}', [IncomeCategoryController::class, 'show']);
+    Route::put('/income-categories/{id}', [IncomeCategoryController::class, 'update']);
+    Route::delete('/income-categories/{id}', [IncomeCategoryController::class, 'destroy']);
+
+// Категории покупок
+    Route::get('/shopping-categories', [ShoppingCategoryController::class, 'index']);
+    Route::post('/shopping-categories', [ShoppingCategoryController::class, 'store']);
+    Route::get('/shopping-categories/{id}', [ShoppingCategoryController::class, 'show']);
+    Route::put('/shopping-categories/{id}', [ShoppingCategoryController::class, 'update']);
+    Route::delete('/shopping-categories/{id}', [ShoppingCategoryController::class, 'destroy']);
+
+// Категории задач
+    Route::get('/task-categories', [TaskCategoryController::class, 'index']);
+    Route::post('/task-categories', [TaskCategoryController::class, 'store']);
+    Route::get('/task-categories/{id}', [TaskCategoryController::class, 'show']);
+    Route::put('/task-categories/{id}', [TaskCategoryController::class, 'update']);
+    Route::delete('/task-categories/{id}', [TaskCategoryController::class, 'destroy']);
+
+});

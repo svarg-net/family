@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'name', 'description', 'quantity', 'unit', 'estimated_price',
     'actual_price', 'is_bought', 'priority', 'shopping_list_id',
-    'category_id', 'added_by', 'bought_by'
+    'shopping_category_id', 'added_by', 'bought_by'
 ])]
 class ShoppingItem extends Model
 {
@@ -24,7 +24,7 @@ class ShoppingItem extends Model
             'is_bought' => 'boolean',
             'priority' => 'integer',
             'shopping_list_id' => 'integer',
-            'category_id' => 'integer',
+            'shopping_category_id' => 'integer',
             'added_by' => 'integer',
             'bought_by' => 'integer',
         ];
@@ -35,9 +35,9 @@ class ShoppingItem extends Model
         return $this->belongsTo(ShoppingList::class);
     }
 
-    public function category(): BelongsTo
+    public function shoppingCategory(): BelongsTo
     {
-        return $this->belongsTo(Category::class);
+        return $this->belongsTo(ShoppingCategory::class);
     }
 
     public function addedBy(): BelongsTo
