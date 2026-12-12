@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'name', 'description', 'type', 'currency', 'balance',
-    'visibility', 'user_id', 'family_id', 'category_id'
+    'visibility', 'user_id', 'family_id',
 ])]
 class Account extends Model
 {
@@ -24,7 +24,6 @@ class Account extends Model
             'balance' => MoneyCast::class . ':currency',
             'user_id' => 'integer',
             'family_id' => 'integer',
-            'category_id' => 'integer',
             'type' => AccountType::class,
         ];
     }
@@ -37,11 +36,6 @@ class Account extends Model
     public function family(): BelongsTo
     {
         return $this->belongsTo(Family::class);
-    }
-
-    public function category(): BelongsTo
-    {
-        return $this->belongsTo(Category::class);
     }
 
     public function transactions(): HasMany

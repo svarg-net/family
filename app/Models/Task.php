@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'title', 'description', 'visibility', 'status', 'priority',
-    'due_date', 'category_id', 'user_id', 'family_id', 'assigned_to'
+    'due_date', 'task_category_id', 'user_id', 'family_id', 'assigned_to'
 ])]
 class Task extends Model
 {
@@ -20,16 +20,16 @@ class Task extends Model
     {
         return [
             'due_date' => 'datetime',
-            'category_id' => 'integer',
+            'task_category_id' => 'integer',
             'user_id' => 'integer',
             'family_id' => 'integer',
             'assigned_to' => 'integer',
         ];
     }
 
-    public function category(): BelongsTo
+    public function taskCategory(): BelongsTo
     {
-        return $this->belongsTo(Category::class);
+        return $this->belongsTo(TaskCategory::class);
     }
 
     public function user(): BelongsTo
