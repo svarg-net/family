@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Transaction\Enums\TransactionType;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +32,7 @@ class Transaction extends Model
         return [
             'amount' => 'decimal:2',
             'transaction_date' => 'datetime',
+            'type' => TransactionType::class,
             'account_id' => 'integer',
             'transfer_to_account_id' => 'integer',
             'expense_category_id' => 'integer',
