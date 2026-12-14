@@ -9,6 +9,7 @@ use App\Application\Task\Actions\GetUserTasksAction;
 use App\Application\Task\Actions\UpdateTaskStatusAction;
 use App\Application\Task\DTOs\CreateTaskData;
 use App\Application\Task\DTOs\UpdateTaskStatusData;
+use App\Domain\Task\Contracts\TaskRepositoryInterface;
 use App\Domain\Task\Enums\TaskPriority;
 use App\Domain\Task\Enums\TaskStatus;
 use App\Domain\Task\Enums\TaskVisibility;
@@ -22,14 +23,17 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 final readonly class TaskController
 {
     public function __construct(
-        private CreateTaskAction $createTaskAction,
-        private GetUserTasksAction $getUserTasksAction,
-        private UpdateTaskStatusAction $updateTaskStatusAction,
-    ) {}
+        private CreateTaskAction        $createTaskAction,
+        private GetUserTasksAction      $getUserTasksAction,
+        private UpdateTaskStatusAction  $updateTaskStatusAction,
+        private TaskRepositoryInterface $taskRepository,
+    )
+    {
+    }
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $tasks = $this->getUserTasksAction->execute($request->user()->id);
+        $tasks = $this->getUserTasksAction->execute($request->user()->id, $request->query('status'));
 
         return TaskResource::collection($tasks);
     }
@@ -63,5 +67,22 @@ final readonly class TaskController
         $task = $this->updateTaskStatusAction->execute($dto);
 
         return response()->json(new TaskResource($task));
+    }
+
+    public function destroy(int $id, Request $request): JsonResponse
+    {
+        $task = $this->taskRepository->findById($id);
+
+        if (!$task) {
+            return response()->json(['message' => 'Задача не найдена'], 404);
+        }
+
+        if ($task->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Доступ запрещён'], 403);
+        }
+
+        $this->taskRepository->delete($task);
+
+        return response()->json(['message' => 'Задача удалена'], 200);
     }
 }

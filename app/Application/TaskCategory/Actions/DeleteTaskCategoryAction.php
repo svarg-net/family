@@ -36,7 +36,7 @@ final readonly class DeleteTaskCategoryAction
         }
 
         if ($category->isInUse()) {
-            throw new InvalidArgumentException('Нельзя удалить категорию, которая используется в транзакциях.');
+            throw new InvalidArgumentException('Нельзя удалить категорию, которая используется в задачах.');
         }
 
         return $this->repository->delete($category);

@@ -7,6 +7,7 @@ namespace App\Application\Transaction\Actions;
 use App\Domain\Account\Contracts\AccountRepositoryInterface;
 use App\Domain\Transaction\Contracts\TransactionRepositoryInterface;
 use App\Domain\Transaction\Enums\TransactionType;
+use App\Domain\Transaction\ValueObjects\Money;
 use App\Models\Transaction;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -15,13 +16,11 @@ final readonly class DeleteTransactionAction
 {
     public function __construct(
         private TransactionRepositoryInterface $transactionRepository,
-        private AccountRepositoryInterface $accountRepository,
-    ) {}
+        private AccountRepositoryInterface     $accountRepository,
+    )
+    {
+    }
 
-    /**
-     * @throws ModelNotFoundException Если транзакция не найдена
-     * @throws AuthorizationException Если пользователь не является автором
-     */
     public function execute(int $transactionId, int $userId): void
     {
         $transaction = $this->transactionRepository->findById($transactionId);
@@ -40,19 +39,22 @@ final readonly class DeleteTransactionAction
             throw new ModelNotFoundException('Счёт, связанный с транзакцией, не найден.');
         }
 
-        $newBalance = match ($transaction->type) {
-            TransactionType::INCOME => $account->balance->subtract($transaction->amount),
-            TransactionType::EXPENSE => $account->balance->add($transaction->amount),
-            TransactionType::TRANSFER => $account->balance->add($transaction->amount),
+        $transactionAmount = new Money((float)$transaction->amount, $transaction->currency);
+        $currentType = is_string($transaction->type) ? TransactionType::from($transaction->type) : $transaction->type;
+
+        $newBalance = match ($currentType) {
+            TransactionType::INCOME => $account->balance->subtract($transactionAmount),
+            TransactionType::EXPENSE => $account->balance->add($transactionAmount),
+            TransactionType::TRANSFER => $account->balance->add($transactionAmount),
         };
 
         $this->accountRepository->updateBalance($account, $newBalance->amount());
 
-        if ($transaction->type === TransactionType::TRANSFER && $transaction->transfer_to_account_id) {
+        if ($currentType === TransactionType::TRANSFER && $transaction->transfer_to_account_id) {
             $targetAccount = $this->accountRepository->findById($transaction->transfer_to_account_id);
 
             if ($targetAccount) {
-                $targetNewBalance = $targetAccount->balance->subtract($transaction->amount);
+                $targetNewBalance = $targetAccount->balance->subtract($transactionAmount);
                 $this->accountRepository->updateBalance($targetAccount, $targetNewBalance->amount());
             }
         }

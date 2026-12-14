@@ -36,7 +36,7 @@ final readonly class DeleteShoppingCategoryAction
         }
 
         if ($category->isInUse()) {
-            throw new InvalidArgumentException('Нельзя удалить категорию, которая используется в транзакциях.');
+            throw new InvalidArgumentException('Нельзя удалить категорию, которая используется в списках покупок.');
         }
 
         return $this->repository->delete($category);

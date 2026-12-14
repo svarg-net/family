@@ -8,6 +8,7 @@ use App\Application\Transaction\DTOs\UpdateTransactionData;
 use App\Domain\Account\Contracts\AccountRepositoryInterface;
 use App\Domain\Transaction\Contracts\TransactionRepositoryInterface;
 use App\Domain\Transaction\Enums\TransactionType;
+use App\Domain\Transaction\ValueObjects\Money;
 use App\Models\Transaction;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -41,8 +42,8 @@ final readonly class UpdateTransactionAction
 
         $finalTitle = $newData->title ?? $transaction->title;
         $finalDescription = $newData->description ?? $transaction->description;
-        $finalAmount = $newData->amount ?? $transaction->amount; // Money VO
-        $finalType = $newData->type ?? TransactionType::from($transaction->type->value);
+        $finalAmount = $newData->amount ?? new Money((float)$transaction->amount, $transaction->currency);
+        $finalType = $newData->type ?? (is_string($transaction->type) ? TransactionType::from($transaction->type) : $transaction->type);
         $finalAccountId = $newData->accountId ?? $transaction->account_id;
         $finalTransferToAccountId = $newData->transferToAccountId ?? $transaction->transfer_to_account_id;
         $finalExpenseCategoryId = $newData->expenseCategoryId ?? $transaction->expense_category_id;
@@ -55,25 +56,28 @@ final readonly class UpdateTransactionAction
             throw new ModelNotFoundException('Исходный счёт транзакции не найден.');
         }
 
-        $oldAccountBalance = match ($transaction->type) {
-            TransactionType::INCOME => $oldAccount->balance->subtract($transaction->amount),
-            TransactionType::EXPENSE => $oldAccount->balance->add($transaction->amount),
-            TransactionType::TRANSFER => $oldAccount->balance->add($transaction->amount),
+        $oldTransactionAmount = new Money((float)$transaction->amount, $transaction->currency);
+        $currentType = is_string($transaction->type) ? TransactionType::from($transaction->type) : $transaction->type;
+
+        $oldAccountBalance = match ($currentType) {
+            TransactionType::INCOME => $oldAccount->balance->subtract($oldTransactionAmount),
+            TransactionType::EXPENSE => $oldAccount->balance->add($oldTransactionAmount),
+            TransactionType::TRANSFER => $oldAccount->balance->add($oldTransactionAmount),
         };
 
         $this->accountRepository->updateBalance($oldAccount, $oldAccountBalance->amount());
 
-        if ($transaction->type === TransactionType::TRANSFER && $transaction->transfer_to_account_id) {
+        if ($currentType === TransactionType::TRANSFER && $transaction->transfer_to_account_id) {
             $oldTargetAccount = $this->accountRepository->findById($transaction->transfer_to_account_id);
 
             if ($oldTargetAccount) {
-                $oldTargetBalance = $oldTargetAccount->balance->subtract($transaction->amount);
+                $oldTargetBalance = $oldTargetAccount->balance->subtract($oldTransactionAmount);
                 $this->accountRepository->updateBalance($oldTargetAccount, $oldTargetBalance->amount());
             }
         }
 
         if ($oldAccount->balance->currency() !== $finalAmount->currency()) {
-            $this->accountRepository->updateBalance($oldAccount, $transaction->amount->amount());
+            $this->accountRepository->updateBalance($oldAccount, (float)$transaction->amount);
             throw new InvalidArgumentException(
                 "Валюта транзакции ({$finalAmount->currency()}) не совпадает с валютой счёта ({$oldAccount->balance->currency()})."
             );
