@@ -250,7 +250,7 @@ class CategoryApiTest extends TestCase
             'task_category_id' => $category->id,
             'title' => 'Тестовая задача',
             'description' => 'Описание',
-            'status' => 'pending',
+            'status' => 'todo',
             'priority' => 'medium',
             'due_date' => now()->addDay(),
         ]);

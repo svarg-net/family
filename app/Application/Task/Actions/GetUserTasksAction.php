@@ -11,10 +11,12 @@ final readonly class GetUserTasksAction
 {
     public function __construct(
         private TaskRepositoryInterface $repository
-    ) {}
-
-    public function execute(int $userId): Collection
+    )
     {
-        return $this->repository->getForUser($userId);
+    }
+
+    public function execute(int $userId, ?string $status = null): Collection
+    {
+        return $this->repository->getForUser($userId, $status);
     }
 }

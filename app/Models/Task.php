@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Domain\Task\Enums\TaskPriority;
+use App\Domain\Task\Enums\TaskStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -24,6 +26,8 @@ class Task extends Model
             'user_id' => 'integer',
             'family_id' => 'integer',
             'assigned_to' => 'integer',
+            'status' => TaskStatus::class,
+            'priority' => TaskPriority::class,
         ];
     }
 

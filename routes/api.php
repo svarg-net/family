@@ -32,6 +32,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/tasks', [TaskController::class, 'index']);
     Route::post('/tasks', [TaskController::class, 'store']);
     Route::patch('/tasks/{id}/status', [TaskController::class, 'updateStatus']);
+    Route::delete('/tasks/{id}', [TaskController::class, 'destroy']);
 
     Route::post('/families', [FamilyController::class, 'store']);
     Route::put('/families/{id}', [FamilyController::class, 'update']);

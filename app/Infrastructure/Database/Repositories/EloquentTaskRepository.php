@@ -12,7 +12,9 @@ final readonly class EloquentTaskRepository implements TaskRepositoryInterface
 {
     public function __construct(
         private readonly Task $model
-    ) {}
+    )
+    {
+    }
 
     public function create(array $data): Task
     {
@@ -27,7 +29,7 @@ final readonly class EloquentTaskRepository implements TaskRepositoryInterface
 
     public function delete(Task $task): bool
     {
-        return (bool) $task->delete();
+        return (bool)$task->delete();
     }
 
     public function findById(int $id): ?Task
@@ -35,9 +37,9 @@ final readonly class EloquentTaskRepository implements TaskRepositoryInterface
         return $this->model->find($id);
     }
 
-    public function getForUser(int $userId): Collection
+    public function getForUser(int $userId, ?string $status = null): Collection
     {
-        return $this->model->query()
+        $query = $this->model->query()
             ->where(function ($query) use ($userId) {
                 $query->where('user_id', $userId)
                     ->where('visibility', 'private');
@@ -50,8 +52,13 @@ final readonly class EloquentTaskRepository implements TaskRepositoryInterface
                                 ->where('user_id', $userId);
                         });
                 });
-            })
-            ->with(['category', 'assignedTo', 'family'])
+            });
+
+        if ($status) {
+            $query->where('status', $status);
+        }
+
+        return $query->with(['taskCategory', 'assignedTo', 'family'])
             ->orderByDesc('created_at')
             ->get();
     }
