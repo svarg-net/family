@@ -264,4 +264,138 @@ class TransactionApiTest extends TestCase
         $response->assertStatus(409)
             ->assertJsonPath('message', 'Этот чек уже был добавлен в бюджет ранее.');
     }
+
+    // ========== SHOW TRANSACTION ==========
+
+    public function test_can_get_single_transaction(): void
+    {
+        $user = User::factory()->create();
+        $account = Account::create([
+            'user_id' => $user->id, 'name' => 'Основной', 'type' => 'bank',
+            'balance' => 10000, 'currency' => 'RUB', 'visibility' => 'private',
+        ]);
+        $category = \App\Models\ExpenseCategory::create(['user_id' => $user->id, 'name' => 'Еда']);
+
+        $transaction = \App\Models\Transaction::create([
+            'user_id' => $user->id,
+            'account_id' => $account->id,
+            'expense_category_id' => $category->id,
+            'type' => 'expense',
+            'amount' => 500,
+            'currency' => 'RUB',
+            'title' => 'Обед',
+            'transaction_date' => now(),
+        ]);
+
+        $response = $this->actingAs($user)->getJson("/api/transactions/{$transaction->id}");
+
+        $response->assertStatus(200)
+            ->assertJsonFragment(['title' => 'Обед']);
+    }
+
+    public function test_cannot_get_other_users_transaction(): void
+    {
+        $owner = User::factory()->create();
+        $intruder = User::factory()->create();
+        $account = Account::create([
+            'user_id' => $owner->id, 'name' => 'Основной', 'type' => 'bank',
+            'balance' => 10000, 'currency' => 'RUB', 'visibility' => 'private',
+        ]);
+        $category = \App\Models\ExpenseCategory::create(['user_id' => $owner->id, 'name' => 'Еда']);
+
+        $transaction = \App\Models\Transaction::create([
+            'user_id' => $owner->id,
+            'account_id' => $account->id,
+            'expense_category_id' => $category->id,
+            'type' => 'expense',
+            'amount' => 500,
+            'currency' => 'RUB',
+            'title' => 'Чужая транзакция',
+            'transaction_date' => now(),
+        ]);
+
+        $response = $this->actingAs($intruder)->getJson("/api/transactions/{$transaction->id}");
+
+        $this->assertTrue(
+            in_array($response->status(), [403, 404]),
+            "Ожидался статус 403 или 404, получен: " . $response->status()
+        );
+    }
+
+    // ========== ACCESS CONTROL ==========
+
+    public function test_cannot_update_other_users_transaction(): void
+    {
+        $owner = User::factory()->create();
+        $intruder = User::factory()->create();
+        $account = Account::create([
+            'user_id' => $owner->id, 'name' => 'Основной', 'type' => 'bank',
+            'balance' => 10000, 'currency' => 'RUB', 'visibility' => 'private',
+        ]);
+        $category = \App\Models\ExpenseCategory::create(['user_id' => $owner->id, 'name' => 'Еда']);
+
+        $transaction = \App\Models\Transaction::create([
+            'user_id' => $owner->id,
+            'account_id' => $account->id,
+            'expense_category_id' => $category->id,
+            'type' => 'expense',
+            'amount' => 500,
+            'currency' => 'RUB',
+            'title' => 'Чужая транзакция',
+            'transaction_date' => now(),
+        ]);
+
+        $response = $this->actingAs($intruder)->putJson("/api/transactions/{$transaction->id}", [
+            'title' => 'Попытка изменения',
+            'amount' => 1000,
+            'currency' => 'RUB',
+            'type' => 'expense',
+            'account_id' => $account->id,
+            'expense_category_id' => $category->id,
+            'transaction_date' => now()->toDateString(),
+        ]);
+
+        $this->assertTrue(
+            in_array($response->status(), [403, 404]),
+            "Ожидался статус 403 или 404, получен: " . $response->status()
+        );
+
+        $this->assertDatabaseHas('transactions', [
+            'id' => $transaction->id,
+            'title' => 'Чужая транзакция',
+            'amount' => 500,
+        ]);
+    }
+
+    public function test_cannot_delete_other_users_transaction(): void
+    {
+        $owner = User::factory()->create();
+        $intruder = User::factory()->create();
+        $account = Account::create([
+            'user_id' => $owner->id, 'name' => 'Основной', 'type' => 'bank',
+            'balance' => 10000, 'currency' => 'RUB', 'visibility' => 'private',
+        ]);
+        $category = \App\Models\ExpenseCategory::create(['user_id' => $owner->id, 'name' => 'Еда']);
+
+        $transaction = \App\Models\Transaction::create([
+            'user_id' => $owner->id,
+            'account_id' => $account->id,
+            'expense_category_id' => $category->id,
+            'type' => 'expense',
+            'amount' => 500,
+            'currency' => 'RUB',
+            'title' => 'Чужая транзакция',
+            'transaction_date' => now(),
+        ]);
+
+        $response = $this->actingAs($intruder)->deleteJson("/api/transactions/{$transaction->id}");
+
+        $this->assertTrue(
+            in_array($response->status(), [403, 404]),
+            "Ожидался статус 403 или 404, получен: " . $response->status()
+        );
+
+        // Проверяем, что транзакция не удалена
+        $this->assertNotNull(\App\Models\Transaction::find($transaction->id));
+    }
 }
