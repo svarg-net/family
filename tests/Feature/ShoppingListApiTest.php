@@ -220,4 +220,33 @@ class ShoppingListApiTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonStructure(['data']);
     }
+
+    public function test_cannot_add_item_to_other_users_shopping_list(): void
+    {
+        $owner = User::factory()->create();
+        $intruder = User::factory()->create();
+
+        $list = \App\Models\ShoppingList::create([
+            'user_id' => $owner->id,
+            'name' => 'Чужой список',
+            'status' => 'active',
+            'visibility' => 'private',
+        ]);
+
+        $response = $this->actingAs($intruder)->postJson("/api/shopping-lists/{$list->id}/items", [
+            'name' => 'Молоко',
+            'quantity' => 1,
+            'unit' => 'pcs',
+        ]);
+
+        $this->assertTrue(
+            in_array($response->status(), [403, 404, 422]),
+            "Ожидался статус 403, 404 или 422, получен: " . $response->status()
+        );
+
+        $this->assertDatabaseMissing('shopping_items', [
+            'shopping_list_id' => $list->id,
+            'name' => 'Молоко',
+        ]);
+    }
 }

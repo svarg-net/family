@@ -159,4 +159,24 @@ class FamilyApiTest extends TestCase
             "Ожидался статус 403 или 404, получен: " . $response->status()
         );
     }
+
+    public function test_cannot_remove_owner_from_family(): void
+    {
+        $owner = User::factory()->create();
+        $family = \App\Models\Family::create([
+            'name' => 'Семья',
+            'owner_id' => $owner->id,
+            'invite_code' => 'ABC123',
+        ]);
+        $family->members()->attach($owner->id, ['role' => 'owner']);
+
+        // Владелец пытается удалить сам себя
+        $response = $this->actingAs($owner)->deleteJson("/api/families/{$family->id}/members/{$owner->id}");
+
+        // Должен вернуть ошибку валидации или запрета (400, 403 или 422)
+        $this->assertTrue(
+            in_array($response->status(), [400, 403, 422]),
+            "Ожидался статус 400, 403 или 422, получен: " . $response->status()
+        );
+    }
 }
