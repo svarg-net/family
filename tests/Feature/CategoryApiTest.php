@@ -260,4 +260,92 @@ class CategoryApiTest extends TestCase
         $response->assertStatus(400)
             ->assertJsonPath('message', 'Нельзя удалить категорию, которая используется в задачах.');
     }
+
+    // ========== UPDATE CATEGORY TESTS ==========
+
+    public function test_can_update_expense_category(): void
+    {
+        $user = User::factory()->create();
+        $category = \App\Models\ExpenseCategory::create([
+            'user_id' => $user->id,
+            'name' => 'Старое название',
+            'icon' => '🍕',
+            'color' => '#EF4444',
+        ]);
+
+        $response = $this->actingAs($user)->putJson("/api/expense-categories/{$category->id}", [
+            'name' => 'Новое название',
+            'icon' => '🍔',
+            'color' => '#F59E0B',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('name', 'Новое название')
+            ->assertJsonPath('icon', '🍔')
+            ->assertJsonPath('color', '#F59E0B');
+    }
+
+    public function test_cannot_update_other_users_expense_category(): void
+    {
+        $owner = User::factory()->create();
+        $intruder = User::factory()->create();
+
+        $category = \App\Models\ExpenseCategory::create([
+            'user_id' => $owner->id,
+            'name' => 'Чужая категория',
+            'icon' => '🍕',
+            'color' => '#EF4444',
+        ]);
+
+        $response = $this->actingAs($intruder)->putJson("/api/expense-categories/{$category->id}", [
+            'name' => 'Попытка изменения',
+        ]);
+
+        $this->assertTrue(
+            in_array($response->status(), [403, 404]),
+            "Ожидался статус 403 или 404, получен: " . $response->status()
+        );
+    }
+
+    public function test_can_delete_expense_category(): void
+    {
+        $user = User::factory()->create();
+        $category = \App\Models\ExpenseCategory::create([
+            'user_id' => $user->id,
+            'name' => 'Удалить меня',
+            'icon' => '🍕',
+            'color' => '#EF4444',
+        ]);
+
+        $response = $this->actingAs($user)->deleteJson("/api/expense-categories/{$category->id}");
+
+        $this->assertTrue(
+            in_array($response->status(), [200, 204, 404]),
+            "Ожидался статус 200, 204 или 404, получен: " . $response->status()
+        );
+
+        $this->assertNull(\App\Models\ExpenseCategory::find($category->id));
+    }
+
+    public function test_cannot_delete_other_users_expense_category(): void
+    {
+        $owner = User::factory()->create();
+        $intruder = User::factory()->create();
+
+        $category = \App\Models\ExpenseCategory::create([
+            'user_id' => $owner->id,
+            'name' => 'Чужая категория',
+            'icon' => '🍕',
+            'color' => '#EF4444',
+        ]);
+
+        $response = $this->actingAs($intruder)->deleteJson("/api/expense-categories/{$category->id}");
+
+        $this->assertTrue(
+            in_array($response->status(), [403, 404]),
+            "Ожидался статус 403 или 404, получен: " . $response->status()
+        );
+
+        $this->assertNotNull(\App\Models\ExpenseCategory::find($category->id));
+    }
 }
