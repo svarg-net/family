@@ -21,9 +21,9 @@ final class ShoppingItemResource extends JsonResource
             'actual_price' => $this->actual_price ? (float) $this->actual_price : null,
             'is_bought' => $this->is_bought,
             'priority' => $this->priority,
-            'category' => $this->category ? [
-                'id' => $this->category->id,
-                'name' => $this->category->name,
+            'category' => $this->shoppingCategory ? [
+                'id' => $this->shoppingCategory->id,
+                'name' => $this->shoppingCategory->name,
             ] : null,
             'added_by' => $this->addedBy ? [
                 'id' => $this->addedBy->id,

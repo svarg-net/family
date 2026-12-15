@@ -27,10 +27,6 @@ final class AccountResource extends JsonResource
                 'id' => $this->family->id,
                 'name' => $this->family->name,
             ] : null,
-            'category' => $this->category ? [
-                'id' => $this->category->id,
-                'name' => $this->category->name,
-            ] : null,
             'allows_negative_balance' => $this->allowsNegativeBalance(),
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
