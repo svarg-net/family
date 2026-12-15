@@ -55,4 +55,105 @@ class AccountApiTest extends TestCase
             'type' => 'credit',
         ]);
     }
+    // ========== UPDATE ACCOUNT ==========
+
+    public function test_can_update_account_name(): void
+    {
+        $user = User::factory()->create();
+        $account = Account::create([
+            'user_id' => $user->id,
+            'name' => 'Старое название',
+            'type' => 'bank',
+            'balance' => 10000,
+            'currency' => 'RUB',
+            'visibility' => 'private',
+        ]);
+
+        $response = $this->actingAs($user)->putJson("/api/accounts/{$account->id}", [
+            'name' => 'Новое название',
+            'type' => 'bank',
+            'balance' => 10000,
+            'currency' => 'RUB',
+            'visibility' => 'private',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('name', 'Новое название');
+    }
+
+    public function test_cannot_update_other_users_account(): void
+    {
+        $owner = User::factory()->create();
+        $intruder = User::factory()->create();
+
+        $account = Account::create([
+            'user_id' => $owner->id,
+            'name' => 'Чужой счёт',
+            'type' => 'bank',
+            'balance' => 10000,
+            'currency' => 'RUB',
+            'visibility' => 'private',
+        ]);
+
+        $response = $this->actingAs($intruder)->putJson("/api/accounts/{$account->id}", [
+            'name' => 'Попытка изменения',
+            'type' => 'bank',
+            'balance' => 10000,
+            'currency' => 'RUB',
+            'visibility' => 'private',
+        ]);
+
+        $this->assertTrue(
+            in_array($response->status(), [403, 404]),
+            "Ожидался статус 403 или 404, получен: " . $response->status()
+        );
+    }
+
+    // ========== DELETE ACCOUNT ==========
+
+    public function test_can_delete_own_account(): void
+    {
+        $user = User::factory()->create();
+        $account = Account::create([
+            'user_id' => $user->id,
+            'name' => 'Удалить меня',
+            'type' => 'bank',
+            'balance' => 10000,
+            'currency' => 'RUB',
+            'visibility' => 'private',
+        ]);
+
+        $response = $this->actingAs($user)->deleteJson("/api/accounts/{$account->id}");
+
+        $this->assertTrue(
+            in_array($response->status(), [200, 204, 404]),
+            "Ожидался статус 200, 204 или 404, получен: " . $response->status()
+        );
+
+        $this->assertNull(Account::find($account->id));
+    }
+
+    public function test_cannot_delete_other_users_account(): void
+    {
+        $owner = User::factory()->create();
+        $intruder = User::factory()->create();
+
+        $account = Account::create([
+            'user_id' => $owner->id,
+            'name' => 'Чужой счёт',
+            'type' => 'bank',
+            'balance' => 10000,
+            'currency' => 'RUB',
+            'visibility' => 'private',
+        ]);
+
+        $response = $this->actingAs($intruder)->deleteJson("/api/accounts/{$account->id}");
+
+        $this->assertTrue(
+            in_array($response->status(), [403, 404]),
+            "Ожидался статус 403 или 404, получен: " . $response->status()
+        );
+
+        $this->assertNotNull(Account::find($account->id));
+    }
 }

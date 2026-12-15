@@ -69,9 +69,4 @@ class User extends Authenticatable
     {
         return $this->HasMany(ShoppingList::class);
     }
-
-    public function categories(): HasMany
-    {
-        return $this->HasMany(Category::class);
-    }
 }

@@ -47,9 +47,4 @@ class Family extends Model
     {
         return $this->hasMany(ShoppingList::class);
     }
-
-    public function categories(): HasMany
-    {
-        return $this->hasMany(Category::class);
-    }
 }
