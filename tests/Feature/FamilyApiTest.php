@@ -30,4 +30,133 @@ class FamilyApiTest extends TestCase
         $family = Family::where('name', 'Семья Ивановых')->first();
         $this->assertEquals($user->id, $family->owner_id);
     }
+
+    // ========== UPDATE FAMILY ==========
+
+    public function test_owner_can_update_family_name(): void
+    {
+        $user = User::factory()->create();
+        $family = \App\Models\Family::create([
+            'name' => 'Старое имя',
+            'owner_id' => $user->id,
+            'invite_code' => 'ABC123',
+        ]);
+        $family->members()->attach($user->id, ['role' => 'owner']);
+
+        $response = $this->actingAs($user)->putJson("/api/families/{$family->id}", [
+            'name' => 'Новое имя семьи',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('name', 'Новое имя семьи');
+    }
+
+    public function test_non_owner_cannot_update_family(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $family = \App\Models\Family::create([
+            'name' => 'Семья',
+            'owner_id' => $owner->id,
+            'invite_code' => 'ABC123',
+        ]);
+        $family->members()->attach($owner->id, ['role' => 'owner']);
+        $family->members()->attach($member->id, ['role' => 'member']);
+
+        $response = $this->actingAs($member)->putJson("/api/families/{$family->id}", [
+            'name' => 'Попытка изменения',
+        ]);
+
+        $this->assertTrue(
+            in_array($response->status(), [403, 404]),
+            "Ожидался статус 403 или 404, получен: " . $response->status()
+        );
+    }
+
+    // ========== JOIN FAMILY ==========
+
+    public function test_user_can_join_family_with_invite_code(): void
+    {
+        $owner = User::factory()->create();
+        $newMember = User::factory()->create();
+        $family = \App\Models\Family::create([
+            'name' => 'Семья',
+            'owner_id' => $owner->id,
+            'invite_code' => 'FAMILY2026',
+        ]);
+        $family->members()->attach($owner->id, ['role' => 'owner']);
+
+        $response = $this->actingAs($newMember)->postJson('/api/families/join', [
+            'invite_code' => 'FAMILY2026',
+        ]);
+
+        $response->assertStatus(200);
+
+        // Проверяем, что пользователь стал членом семьи
+        $this->assertDatabaseHas('family_user', [
+            'family_id' => $family->id,
+            'user_id' => $newMember->id,
+        ]);
+    }
+
+    public function test_cannot_join_family_with_invalid_code(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->postJson('/api/families/join', [
+            'invite_code' => 'WRONG_CODE',
+        ]);
+
+        $response->assertStatus(422);
+    }
+
+    // ========== REMOVE MEMBER ==========
+
+    public function test_owner_can_remove_member_from_family(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $family = \App\Models\Family::create([
+            'name' => 'Семья',
+            'owner_id' => $owner->id,
+            'invite_code' => 'ABC123',
+        ]);
+        $family->members()->attach($owner->id, ['role' => 'owner']);
+        $family->members()->attach($member->id, ['role' => 'member']);
+
+        $response = $this->actingAs($owner)->deleteJson(
+            "/api/families/{$family->id}/members/{$member->id}"
+        );
+
+        $response->assertStatus(200);
+
+        $this->assertDatabaseMissing('family_user', [
+            'family_id' => $family->id,
+            'user_id' => $member->id,
+        ]);
+    }
+
+    public function test_non_owner_cannot_remove_member(): void
+    {
+        $owner = User::factory()->create();
+        $member1 = User::factory()->create();
+        $member2 = User::factory()->create();
+        $family = \App\Models\Family::create([
+            'name' => 'Семья',
+            'owner_id' => $owner->id,
+            'invite_code' => 'ABC123',
+        ]);
+        $family->members()->attach($owner->id, ['role' => 'owner']);
+        $family->members()->attach($member1->id, ['role' => 'member']);
+        $family->members()->attach($member2->id, ['role' => 'member']);
+
+        $response = $this->actingAs($member1)->deleteJson(
+            "/api/families/{$family->id}/members/{$member2->id}"
+        );
+
+        $this->assertTrue(
+            in_array($response->status(), [403, 404]),
+            "Ожидался статус 403 или 404, получен: " . $response->status()
+        );
+    }
 }

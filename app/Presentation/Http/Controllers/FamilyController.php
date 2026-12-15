@@ -17,6 +17,8 @@ use App\Presentation\Http\Requests\CreateFamilyRequest;
 use App\Presentation\Http\Requests\JoinFamilyRequest;
 use App\Presentation\Http\Requests\UpdateFamilyRequest;
 use App\Presentation\Http\Resources\FamilyResource;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -54,12 +56,17 @@ final readonly class FamilyController
 
             $family = $this->updateFamilyAction->execute($dto, $request->user()->id);
             return response()->json(new FamilyResource($family));
+        } catch (AuthorizationException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 403);
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                'message' => 'Семья не найдена',
+            ], 404);
         } catch (\Throwable $e) {
             return response()->json([
                 'message' => $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine(),
-                'class' => get_class($e),
             ], 500);
         }
     }
