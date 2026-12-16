@@ -10,20 +10,17 @@ RUN apk add --no-cache \
         libpq-dev \
         linux-headers \
         $PHPIZE_DEPS \
-    # 2) PHP-расширения (opcache в 8.5 встроен — его тут быть не должно)
     && docker-php-ext-install \
         pcntl \
         posix \
         sockets \
         pdo_pgsql \
         bcmath \
-    # 3) Чистим только сборочные пакеты; libpq остаётся для рантайма
     && apk del \
         libpq-dev \
         linux-headers \
         $PHPIZE_DEPS
 
-# 4) Включаем и настраиваем встроенный OPcache
 RUN { \
       echo 'opcache.enable=1'; \
       echo 'opcache.enable_cli=1'; \
@@ -47,11 +44,16 @@ RUN composer install \
         --prefer-dist \
         --no-interaction
 
+RUN apk add --no-cache $PHPIZE_DEPS \
+    && pecl install pcov \
+    && docker-php-ext-enable pcov \
+    && apk del $PHPIZE_DEPS
+
 COPY . .
 
 RUN composer dump-autoload --optimize --no-dev
 
-RUN ./vendor/bin/rr get-binary && chmod +x ./rr
+RUN php -d memory_limit=512M ./vendor/bin/rr get-binary && chmod +x ./rr
 
 RUN mkdir -p storage/framework/{cache,sessions,views} bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
