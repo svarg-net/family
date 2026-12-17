@@ -53,9 +53,24 @@ services:
         networks:
             - laravel_network
 
+    elasticsearch:
+        image: docker.elastic.co/elasticsearch/elasticsearch:8.10.2
+        container_name: family_elasticsearch
+        environment:
+            - discovery.type=single-node
+            - xpack.security.enabled=true
+            - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
+            - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+        ports:
+            - "9200:9200"
+        volumes:
+            - es_data:/usr/share/elasticsearch/data
+        networks:
+            - laravel_network
 volumes:
     db_data:
     storage_data:
+    es_data:
 
 networks:
     laravel_network:
