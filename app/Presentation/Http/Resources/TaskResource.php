@@ -7,6 +7,9 @@ namespace App\Presentation\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin \App\Models\Task
+ */
 final class TaskResource extends JsonResource
 {
     /**

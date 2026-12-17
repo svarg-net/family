@@ -8,8 +8,8 @@ services:
         ports:
             - "8000:8000"
         environment:
-            APP_ENV: production
-            APP_DEBUG: "false"
+            APP_ENV: ${APP_ENV:-local}
+            APP_DEBUG: ${APP_DEBUG:-true}
             # Настройки Octane / RoadRunner
             OCTANE_SERVER: roadrunner
             OCTANE_WORKERS: "4"          # ставьте по числу ядер CPU
