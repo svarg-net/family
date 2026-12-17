@@ -43,7 +43,7 @@ class CategoryApiTest extends TestCase
         $account = Account::create([
             'user_id' => $user->id,
             'name' => 'Тестовый счёт',
-            'type' => 'bank', // ✅ ИСПРАВЛЕНО
+            'type' => 'bank',
             'balance' => 10000,
             'currency' => 'RUB',
         ]);
@@ -56,7 +56,7 @@ class CategoryApiTest extends TestCase
 
         Transaction::create([
             'user_id' => $user->id,
-            'account_id' => $account->id, // ✅ Теперь ID реальный
+            'account_id' => $account->id,
             'expense_category_id' => $category->id,
             'type' => 'expense',
             'amount' => 100,

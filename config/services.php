@@ -51,5 +51,8 @@ return [
         'client_secret' => env('YANDEX_CLIENT_SECRET'),
         'redirect' => env('YANDEX_REDIRECT_URI'),
     ],
-
+    'elasticsearch' => [
+        'host' => env('ELASTICSEARCH_HOST', 'http://localhost:9200'),
+        'index' => env('ELASTICSEARCH_INDEX', 'tasks'),
+    ],
 ];
