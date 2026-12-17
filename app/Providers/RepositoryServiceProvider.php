@@ -46,9 +46,6 @@ final class RepositoryServiceProvider extends ServiceProvider
         IncomeCategoryRepositoryInterface::class => EloquentIncomeCategoryRepository::class,
         ShoppingCategoryRepositoryInterface::class => EloquentShoppingCategoryRepository::class,
         TaskCategoryRepositoryInterface::class => EloquentTaskCategoryRepository::class,
-
-        //TODO Когда будет готова реализацию для Elastic, добавить сюда:
-        // TaskSearchInterface::class => ElasticTaskSearchRepository::class,
     ];
 
     public function register(): void

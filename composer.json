@@ -7,6 +7,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.5",
+        "dedoc/scramble": "^0.13.55",
         "elasticsearch/elasticsearch": "^8.10",
         "laravel/framework": "^13.17",
         "laravel/octane": "^2.25",
