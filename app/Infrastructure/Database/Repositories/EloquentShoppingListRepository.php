@@ -12,8 +12,13 @@ final class EloquentShoppingListRepository implements ShoppingListRepositoryInte
 {
     public function __construct(
         private ShoppingList $model
-    ) {}
+    )
+    {
+    }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public function create(array $data): ShoppingList
     {
         return $this->model->create($data);
@@ -24,6 +29,9 @@ final class EloquentShoppingListRepository implements ShoppingListRepositoryInte
         return $this->model->query()->find($id);
     }
 
+    /**
+     * @return Collection<int, ShoppingList>
+     */
     public function getByFamily(int $familyId, bool $activeOnly = true): Collection
     {
         $query = $this->model->query()->where('family_id', $familyId);
@@ -35,6 +43,9 @@ final class EloquentShoppingListRepository implements ShoppingListRepositoryInte
         return $query->orderBy('created_at', 'desc')->get();
     }
 
+    /**
+     * @return Collection<int, ShoppingList>
+     */
     public function getByUser(int $userId, bool $activeOnly = true): Collection
     {
         $query = $this->model->query()
@@ -48,14 +59,24 @@ final class EloquentShoppingListRepository implements ShoppingListRepositoryInte
         return $query->orderBy('created_at', 'desc')->get();
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public function update(ShoppingList $list, array $data): ShoppingList
     {
         $list->update($data);
-        return $list->fresh();
+
+        $fresh = $list->fresh();
+
+        if ($fresh === null) {
+            throw new \RuntimeException('Shopping list not found after update');
+        }
+
+        return $fresh;
     }
 
     public function delete(ShoppingList $list): bool
     {
-        return (bool) $list->delete();
+        return (bool)$list->delete();
     }
 }

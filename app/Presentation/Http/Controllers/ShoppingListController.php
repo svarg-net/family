@@ -13,6 +13,7 @@ use App\Application\Shopping\Actions\UpdateShoppingItemAction;
 use App\Domain\Shopping\Contracts\ShoppingItemRepositoryInterface;
 use App\Domain\Shopping\Contracts\ShoppingListRepositoryInterface;
 use App\Models\ShoppingListEvent;
+use App\Models\User;
 use App\Presentation\Http\Requests\AddShoppingItemRequest;
 use App\Presentation\Http\Requests\CreateShoppingListRequest;
 use App\Presentation\Http\Requests\UpdateShoppingItemRequest;
@@ -24,32 +25,38 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Http\Resources\Json\JsonResource;
 use InvalidArgumentException;
 
 final readonly class ShoppingListController
 {
     public function __construct(
-        private CreateShoppingListAction $createListAction,
-        private AddShoppingItemAction $addItemAction,
-        private UpdateShoppingItemAction $updateItemAction,
-        private ToggleItemCheckedAction $toggleItemAction,
-        private DeleteShoppingListAction $deleteListAction,
+        private CreateShoppingListAction        $createListAction,
+        private AddShoppingItemAction           $addItemAction,
+        private UpdateShoppingItemAction        $updateItemAction,
+        private ToggleItemCheckedAction         $toggleItemAction,
+        private DeleteShoppingListAction        $deleteListAction,
         private ShoppingListRepositoryInterface $listRepository,
         private ShoppingItemRepositoryInterface $itemRepository,
-    ) {}
+    )
+    {
+    }
 
     /**
      * POST /api/shopping-lists
      */
     public function store(CreateShoppingListRequest $request): JsonResponse
     {
+        $user = $request->user();
+        if ($user === null) {
+            abort(401, 'Не авторизован');
+        }
+
         $list = $this->createListAction->execute([
             'name' => $request->validated('name'),
             'description' => $request->validated('description'),
             'visibility' => $request->validated('visibility', 'private'),
             'status' => 'active',
-            'user_id' => $request->user()->id,
+            'user_id' => $user->id,
             'family_id' => $request->validated('family_id'),
         ]);
 
@@ -61,12 +68,15 @@ final readonly class ShoppingListController
      */
     public function index(Request $request): AnonymousResourceCollection
     {
-        $userId = $request->user()->id;
+        $user = $request->user();
+        if ($user === null) {
+            abort(401, 'Не авторизован');
+        }
 
-        $personalLists = $this->listRepository->getByUser($userId);
+        $personalLists = $this->listRepository->getByUser($user->id);
 
         $familyLists = collect();
-        $families = $request->user()->families ?? collect();
+        $families = $user->families ?? collect();
 
         foreach ($families as $family) {
             $familyLists = $familyLists->merge(
@@ -84,13 +94,18 @@ final readonly class ShoppingListController
      */
     public function show(int $id, Request $request): JsonResponse
     {
+        $user = $request->user();
+        if ($user === null) {
+            abort(401, 'Не авторизован');
+        }
+
         $list = $this->listRepository->findById($id);
 
         if (!$list) {
             return response()->json(['message' => 'Список покупок не найден'], 404);
         }
 
-        if (!$list->canEdit($request->user())) {
+        if (!$list->canEdit($user)) {
             return response()->json(['message' => 'Доступ запрещён'], 403);
         }
 
@@ -104,8 +119,13 @@ final readonly class ShoppingListController
      */
     public function addItem(int $id, AddShoppingItemRequest $request): JsonResponse
     {
+        $user = $request->user();
+        if ($user === null) {
+            abort(401, 'Не авторизован');
+        }
+
         try {
-            $item = $this->addItemAction->execute($id, $request->validated(), $request->user());
+            $item = $this->addItemAction->execute($id, $request->validated(), $user);
 
             return response()->json(new ShoppingItemResource($item), 201);
 
@@ -125,8 +145,13 @@ final readonly class ShoppingListController
      */
     public function toggleItem(int $listId, int $itemId, Request $request): JsonResponse
     {
+        $user = $request->user();
+        if ($user === null) {
+            abort(401, 'Не авторизован');
+        }
+
         try {
-            $item = $this->toggleItemAction->execute($itemId, $request->user());
+            $item = $this->toggleItemAction->execute($itemId, $user);
 
             return response()->json(new ShoppingItemResource($item), 200);
 
@@ -143,13 +168,18 @@ final readonly class ShoppingListController
      */
     public function deleteItem(int $listId, int $itemId, Request $request): JsonResponse
     {
+        $user = $request->user();
+        if ($user === null) {
+            abort(401, 'Не авторизован');
+        }
+
         $item = $this->itemRepository->findById($itemId);
 
         if (!$item) {
             return response()->json(['message' => 'Товар не найден'], 404);
         }
 
-        if (!$item->shoppingList->canEdit($request->user())) {
+        if (!$item->shoppingList->canEdit($user)) {
             return response()->json(['message' => 'Доступ запрещён'], 403);
         }
 
@@ -163,8 +193,13 @@ final readonly class ShoppingListController
      */
     public function updateItem(int $listId, int $itemId, UpdateShoppingItemRequest $request): JsonResponse
     {
+        $user = $request->user();
+        if ($user === null) {
+            abort(401, 'Не авторизован');
+        }
+
         try {
-            $item = $this->updateItemAction->execute($itemId, $request->validated(), $request->user());
+            $item = $this->updateItemAction->execute($itemId, $request->validated(), $user);
 
             return response()->json(new ShoppingItemResource($item), 200);
 
@@ -184,8 +219,13 @@ final readonly class ShoppingListController
      */
     public function destroy(int $id, Request $request): JsonResponse
     {
+        $user = $request->user();
+        if ($user === null) {
+            abort(401, 'Не авторизован');
+        }
+
         try {
-            $this->deleteListAction->execute($id, $request->user());
+            $this->deleteListAction->execute($id, $user);
 
             return response()->json(['message' => 'Список удалён'], 200);
 
@@ -202,13 +242,18 @@ final readonly class ShoppingListController
      */
     public function history(int $id, Request $request): AnonymousResourceCollection
     {
+        $user = $request->user();
+        if ($user === null) {
+            abort(401, 'Не авторизован');
+        }
+
         $list = $this->listRepository->findById($id);
 
         if (!$list) {
             abort(404, 'Список покупок не найден');
         }
 
-        if (!$list->canEdit($request->user())) {
+        if (!$list->canEdit($user)) {
             abort(403, 'Доступ запрещён');
         }
 

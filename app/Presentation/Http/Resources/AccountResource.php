@@ -18,13 +18,13 @@ final class AccountResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'description' => $this->description,
-            'type' => $this->type?->value,
+            'type' => $this->type->value,
             'currency' => $this->currency,
             'balance' => (string) $this->balance, // Money -> string
             'visibility' => $this->visibility,
             'user' => [
-                'id' => $this->user->id,
-                'name' => $this->user->name,
+                'id' => $this->user?->id,
+                'name' => $this->user?->name,
             ],
             'family' => $this->family ? [
                 'id' => $this->family->id,

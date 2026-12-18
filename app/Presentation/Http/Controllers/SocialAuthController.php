@@ -6,8 +6,9 @@ namespace App\Presentation\Http\Controllers;
 
 use App\Application\Auth\Actions\SocialAuthAction;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\AbstractProvider;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 
 final class SocialAuthController
 {
@@ -18,11 +19,9 @@ final class SocialAuthController
     /**
      * Редирект на страницу авторизации провайдера
      */
-    public function redirect(string $provider): \Symfony\Component\HttpFoundation\RedirectResponse
+    public function redirect(string $provider): RedirectResponse
     {
-        $this->validateProvider($provider);
-
-        return Socialite::driver($provider)->stateless()->redirect();
+        return $this->getDriver($provider)->stateless()->redirect();
     }
 
     /**
@@ -30,10 +29,8 @@ final class SocialAuthController
      */
     public function callback(string $provider): JsonResponse
     {
-        $this->validateProvider($provider);
-
         try {
-            $socialUser = Socialite::driver($provider)->stateless()->user();
+            $socialUser = $this->getDriver($provider)->stateless()->user();
 
             $result = $this->socialAuthAction->execute($provider, $socialUser);
 
@@ -45,7 +42,6 @@ final class SocialAuthController
                 ],
                 'token' => $result['token'],
             ], 200);
-
         } catch (\Exception $e) {
             return response()->json([
                 'message' => 'Ошибка авторизации через ' . ucfirst($provider),
@@ -54,12 +50,20 @@ final class SocialAuthController
         }
     }
 
-    private function validateProvider(string $provider): void
+    /**
+     * @return AbstractProvider
+     */
+    private function getDriver(string $provider): AbstractProvider
     {
         $allowedProviders = ['vk', 'google', 'yandex'];
 
         if (!in_array($provider, $allowedProviders, true)) {
             abort(400, 'Провайдер не поддерживается');
         }
+
+        /** @var AbstractProvider $driver */
+        $driver = Socialite::driver($provider);
+
+        return $driver;
     }
 }
