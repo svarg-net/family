@@ -12,6 +12,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class ShoppingItemResource extends JsonResource
 {
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(Request $request): array
     {
         return [
@@ -20,8 +23,8 @@ final class ShoppingItemResource extends JsonResource
             'description' => $this->description,
             'quantity' => (float) $this->quantity,
             'unit' => $this->unit,
-            'estimated_price' => $this->estimated_price ? (float) $this->estimated_price : null,
-            'actual_price' => $this->actual_price ? (float) $this->actual_price : null,
+            'estimated_price' => $this->estimated_price !== null ? (float) $this->estimated_price : null,
+            'actual_price' => $this->actual_price !== null ? (float) $this->actual_price : null,
             'is_bought' => $this->is_bought,
             'priority' => $this->priority,
             'category' => $this->shoppingCategory ? [
@@ -36,8 +39,8 @@ final class ShoppingItemResource extends JsonResource
                 'id' => $this->boughtBy->id,
                 'name' => $this->boughtBy->name,
             ] : null,
-            'created_at' => $this->created_at->toIso8601String(),
-            'updated_at' => $this->updated_at->toIso8601String(),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

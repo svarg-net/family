@@ -7,6 +7,9 @@ namespace App\Domain\Transaction\ValueObjects;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @implements CastsAttributes<Money, Money|float|int|string|null>
+ */
 final class MoneyCast implements CastsAttributes
 {
     private string $currencyColumn;

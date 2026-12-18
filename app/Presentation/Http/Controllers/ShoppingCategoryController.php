@@ -44,7 +44,7 @@ final readonly class ShoppingCategoryController
         $familyId = $request->query('family_id');
         $includeSystem = $request->query('include_system', true) === 'true';
 
-        $categories = $this->repository->getForUser($userId, $familyId, $includeSystem);
+        $categories = $this->repository->getForUser($userId, $familyId);
 
         return ShoppingCategoryResource::collection($categories);
     }

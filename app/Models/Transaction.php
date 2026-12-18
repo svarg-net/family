@@ -8,6 +8,27 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $id
+ * @property string $type
+ * @property float $amount
+ * @property string|null $description
+ * @property int $account_id
+ * @property int|null $transfer_to_account_id
+ * @property int|null $expense_category_id
+ * @property int|null $income_category_id
+ * @property int $user_id
+ * @property string|null $fiscal_fingerprint
+ * @property \Carbon\Carbon|null $created_at
+ * @property \Carbon\Carbon|null $updated_at
+ * @property \Carbon\Carbon|null $deleted_at
+ *
+ * @property-read User $user
+ * @property-read Account $account
+ * @property-read Account|null $transferToAccount
+ * @property-read ExpenseCategory|null $expenseCategory
+ * @property-read IncomeCategory|null $incomeCategory
+ */
 #[Fillable([
     'title',
     'description',
@@ -41,26 +62,41 @@ class Transaction extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return BelongsTo<Account, $this>
+     */
     public function account(): BelongsTo
     {
         return $this->belongsTo(Account::class);
     }
 
+    /**
+     * @return BelongsTo<Account, $this>
+     */
     public function transferToAccount(): BelongsTo
     {
         return $this->belongsTo(Account::class, 'transfer_to_account_id');
     }
 
+    /**
+     * @return BelongsTo<ExpenseCategory, $this>
+     */
     public function expenseCategory(): BelongsTo
     {
         return $this->belongsTo(ExpenseCategory::class);
     }
 
+    /**
+     * @return BelongsTo<IncomeCategory, $this>
+     */
     public function incomeCategory(): BelongsTo
     {
         return $this->belongsTo(IncomeCategory::class);
