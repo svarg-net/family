@@ -1,0 +1,14 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon  # ← Добавляем baseline
+
+parameters:
+    level: 8
+    paths:
+        - app
+        - tests
+    excludePaths:
+        - vendor
+    treatPhpDocTypesAsCertain: true
+    checkNullables: true
+    reportUnmatchedIgnoredErrors: false
