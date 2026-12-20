@@ -11,9 +11,13 @@ use Illuminate\Support\Collection;
 interface FamilyRepositoryInterface
 {
     /**
-     * Создать новую семью
+     * @param array<string, mixed> $data
      */
     public function create(array $data): Family;
+
+    /**
+     * @param array<string, mixed> $data
+     */
 
     public function update(Family $family, array $data): Family;
 
@@ -32,7 +36,7 @@ interface FamilyRepositoryInterface
     public function removeMember(Family $family, User $user): void;
 
     /**
-     * Получить всех членов семьи
+     * @return Collection<int, User>
      */
     public function getMembers(Family $family): Collection;
 }

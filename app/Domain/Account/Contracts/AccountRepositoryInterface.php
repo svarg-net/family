@@ -9,18 +9,15 @@ use Illuminate\Support\Collection;
 
 interface AccountRepositoryInterface
 {
-    /**
-     * Найти счёт по ID
-     */
     public function findById(int $id): ?Account;
 
     /**
-     * Получить все счета пользователя (личные + семейные, если передан familyId)
+     * @return Collection<int, Account>
      */
     public function getForUser(int $userId, ?int $familyId = null): Collection;
 
     /**
-     * Получить семейные счета (по family_id)
+     * @return Collection<int, Account>
      */
     public function getByFamily(int $familyId): Collection;
 
@@ -31,8 +28,14 @@ interface AccountRepositoryInterface
 
     public function delete(Account $account): bool;
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public function update(Account $account, array $data): Account;
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public function create(array $data): Account;
 
     public function findByIdForUpdate(int $id): ?Account;
