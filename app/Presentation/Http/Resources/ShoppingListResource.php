@@ -12,6 +12,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class ShoppingListResource extends JsonResource
 {
+    /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
         return [
@@ -31,8 +32,8 @@ final class ShoppingListResource extends JsonResource
             'items_count' => $this->items()->count(),
             'bought_items_count' => $this->items()->where('is_bought', true)->count(),
             'items' => ShoppingItemResource::collection($this->whenLoaded('items')),
-            'created_at' => $this->created_at->toIso8601String(),
-            'updated_at' => $this->updated_at->toIso8601String(),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

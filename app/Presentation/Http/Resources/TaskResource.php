@@ -28,8 +28,8 @@ final class TaskResource extends JsonResource
             'status' => $this->status,
             'category_id' => $this->category_id,
             'assigned_to' => $this->assigned_to,
-            'created_at' => $this->created_at->toIso8601String(),
-            'updated_at' => $this->updated_at->toIso8601String(),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }
