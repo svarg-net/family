@@ -12,6 +12,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class AccountResource extends JsonResource
 {
+    /**
+     * @return array<string, mixed>
+     */
     public function toArray(Request $request): array
     {
         return [
@@ -31,8 +34,8 @@ final class AccountResource extends JsonResource
                 'name' => $this->family->name,
             ] : null,
             'allows_negative_balance' => $this->allowsNegativeBalance(),
-            'created_at' => $this->created_at->toIso8601String(),
-            'updated_at' => $this->updated_at->toIso8601String(),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

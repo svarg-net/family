@@ -13,6 +13,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class ShoppingListEventResource extends JsonResource
 {
+    /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
         $eventType = ShoppingListEventType::from($this->event_type);
@@ -28,7 +29,7 @@ final class ShoppingListEventResource extends JsonResource
                 'name' => $this->user->name,
             ],
             'metadata' => $this->metadata,
-            'created_at' => $this->created_at->toIso8601String(),
+            'created_at' => $this->created_at?->toIso8601String(),
         ];
     }
 }

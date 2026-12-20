@@ -37,6 +37,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class ShoppingItem extends Model
 {
+    /** @var array<int, string> */
     protected $touches = ['shoppingList'];
 
     protected function casts(): array

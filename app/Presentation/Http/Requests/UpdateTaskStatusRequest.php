@@ -14,6 +14,7 @@ final class UpdateTaskStatusRequest extends FormRequest
         return true;
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $statusRules = implode(',', array_column(TaskStatus::cases(), 'value'));

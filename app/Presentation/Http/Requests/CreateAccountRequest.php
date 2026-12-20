@@ -14,6 +14,9 @@ final class CreateAccountRequest extends FormRequest
         return true;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         $typeRules = implode(',', array_column(AccountType::cases(), 'value'));
