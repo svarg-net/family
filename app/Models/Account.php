@@ -35,24 +35,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'name', 'description', 'type', 'currency', 'balance',
     'visibility', 'user_id', 'family_id',
 ])]
-/**
- * @property int $id
- * @property string $name
- * @property string|null $description
- * @property AccountType $type
- * @property string $currency
- * @property Money $balance
- * @property string $visibility
- * @property int $user_id
- * @property int|null $family_id
- * @property \Carbon\Carbon|null $created_at
- * @property \Carbon\Carbon|null $updated_at
- * @property \Carbon\Carbon|null $deleted_at
- * 
- * @property-read User|null $user
- * @property-read Family|null $family
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Transaction> $transactions
- */
 class Account extends Model
 {
     use SoftDeletes;
