@@ -12,10 +12,10 @@ final class CreateTaskRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        //TODO добавить авторизацию
         return true;
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         // Получаем массив значений из Enum для правила 'in'
