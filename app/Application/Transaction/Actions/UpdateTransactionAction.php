@@ -19,8 +19,7 @@ final readonly class UpdateTransactionAction
     public function __construct(
         private TransactionRepositoryInterface $transactionRepository,
         private AccountRepositoryInterface     $accountRepository,
-    )
-    {
+    ) {
     }
 
     /**
@@ -42,8 +41,8 @@ final readonly class UpdateTransactionAction
 
         $finalTitle = $newData->title ?? $transaction->title;
         $finalDescription = $newData->description ?? $transaction->description;
-        $finalAmount = $newData->amount ?? new Money((float)$transaction->amount, $transaction->currency);
-        $finalType = $newData->type ?? (is_string($transaction->type) ? TransactionType::from($transaction->type) : $transaction->type);
+        $finalAmount = $newData->amount ?? new Money((float) $transaction->amount, $transaction->currency);
+        $finalType = $newData->type ?? $transaction->type;
         $finalAccountId = $newData->accountId ?? $transaction->account_id;
         $finalTransferToAccountId = $newData->transferToAccountId ?? $transaction->transfer_to_account_id;
         $finalExpenseCategoryId = $newData->expenseCategoryId ?? $transaction->expense_category_id;
@@ -56,18 +55,17 @@ final readonly class UpdateTransactionAction
             throw new ModelNotFoundException('Исходный счёт транзакции не найден.');
         }
 
-        $oldTransactionAmount = new Money((float)$transaction->amount, $transaction->currency);
-        $currentType = is_string($transaction->type) ? TransactionType::from($transaction->type) : $transaction->type;
+        $oldTransactionAmount = new Money((float) $transaction->amount, $transaction->currency);
+        $currentType = $transaction->type;
 
         $oldAccountBalance = match ($currentType) {
             TransactionType::INCOME => $oldAccount->balance->subtract($oldTransactionAmount),
-            TransactionType::EXPENSE => $oldAccount->balance->add($oldTransactionAmount),
-            TransactionType::TRANSFER => $oldAccount->balance->add($oldTransactionAmount),
+            TransactionType::EXPENSE, TransactionType::TRANSFER => $oldAccount->balance->add($oldTransactionAmount),
         };
 
         $this->accountRepository->updateBalance($oldAccount, $oldAccountBalance->amount());
 
-        if ($currentType === TransactionType::TRANSFER && $transaction->transfer_to_account_id) {
+        if ($currentType === TransactionType::TRANSFER && $transaction->transfer_to_account_id !== null) {
             $oldTargetAccount = $this->accountRepository->findById($transaction->transfer_to_account_id);
 
             if ($oldTargetAccount) {
@@ -77,7 +75,7 @@ final readonly class UpdateTransactionAction
         }
 
         if ($oldAccount->balance->currency() !== $finalAmount->currency()) {
-            $this->accountRepository->updateBalance($oldAccount, (float)$transaction->amount);
+            $this->accountRepository->updateBalance($oldAccount, (float) $transaction->amount);
             throw new InvalidArgumentException(
                 "Валюта транзакции ({$finalAmount->currency()}) не совпадает с валютой счёта ({$oldAccount->balance->currency()})."
             );
@@ -100,6 +98,10 @@ final readonly class UpdateTransactionAction
 
         $newTargetAccount = null;
         if ($finalType === TransactionType::TRANSFER) {
+            if ($finalTransferToAccountId === null) {
+                throw new InvalidArgumentException('Для перевода необходимо указать целевой счёт.');
+            }
+
             $newTargetAccount = $this->accountRepository->findById($finalTransferToAccountId);
 
             if (!$newTargetAccount) {
@@ -115,8 +117,7 @@ final readonly class UpdateTransactionAction
 
         $newBalance = match ($finalType) {
             TransactionType::INCOME => $newAccount->balance->add($finalAmount),
-            TransactionType::EXPENSE => $newAccount->balance->subtract($finalAmount),
-            TransactionType::TRANSFER => $newAccount->balance->subtract($finalAmount),
+            TransactionType::EXPENSE, TransactionType::TRANSFER => $newAccount->balance->subtract($finalAmount),
         };
 
         if (!$newAccount->allowsNegativeBalance() && $newBalance->isNegative()) {
@@ -127,9 +128,9 @@ final readonly class UpdateTransactionAction
 
         $this->accountRepository->updateBalance($newAccount, $newBalance->amount());
 
-        if ($finalType === TransactionType::TRANSFER && $newTargetAccount) {
-            $newTargetBalance = $newTargetAccount->balance->add($finalAmount);
-            $this->accountRepository->updateBalance($newTargetAccount, $newTargetBalance->amount());
+        if ($finalType === TransactionType::TRANSFER) {
+            $targetNewBalance = $newTargetAccount->balance->add($finalAmount);
+            $this->accountRepository->updateBalance($newTargetAccount, $targetNewBalance->amount());
         }
 
         $updateData = [
@@ -147,6 +148,6 @@ final readonly class UpdateTransactionAction
 
         $updatedTransaction = $this->transactionRepository->update($transaction, $updateData);
 
-        return $updatedTransaction->fresh(['account', 'transferToAccount', 'expenseCategory', 'incomeCategory']);
+        return $updatedTransaction->load(['account', 'transferToAccount', 'expenseCategory', 'incomeCategory']);
     }
 }

@@ -33,6 +33,6 @@ final readonly class JoinFamilyAction
             role: FamilyRole::MEMBER->value
         );
 
-        return $family->fresh(['owner', 'members']);
+        return $family->load(['owner', 'members']);
     }
 }

@@ -8,7 +8,6 @@ use App\Domain\Account\Contracts\AccountRepositoryInterface;
 use App\Domain\Transaction\Contracts\TransactionRepositoryInterface;
 use App\Domain\Transaction\Enums\TransactionType;
 use App\Domain\Transaction\ValueObjects\Money;
-use App\Models\Transaction;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -39,18 +38,16 @@ final readonly class DeleteTransactionAction
             throw new ModelNotFoundException('Счёт, связанный с транзакцией, не найден.');
         }
 
-        $transactionAmount = new Money((float)$transaction->amount, $transaction->currency);
-        $currentType = is_string($transaction->type) ? TransactionType::from($transaction->type) : $transaction->type;
+        $transactionAmount = new Money((float) $transaction->amount, $transaction->currency);
 
-        $newBalance = match ($currentType) {
+        $newBalance = match ($transaction->type) {
             TransactionType::INCOME => $account->balance->subtract($transactionAmount),
-            TransactionType::EXPENSE => $account->balance->add($transactionAmount),
-            TransactionType::TRANSFER => $account->balance->add($transactionAmount),
+            TransactionType::EXPENSE, TransactionType::TRANSFER => $account->balance->add($transactionAmount),
         };
 
         $this->accountRepository->updateBalance($account, $newBalance->amount());
 
-        if ($currentType === TransactionType::TRANSFER && $transaction->transfer_to_account_id) {
+        if ($transaction->type === TransactionType::TRANSFER && $transaction->transfer_to_account_id) {
             $targetAccount = $this->accountRepository->findById($transaction->transfer_to_account_id);
 
             if ($targetAccount) {
@@ -58,6 +55,7 @@ final readonly class DeleteTransactionAction
                 $this->accountRepository->updateBalance($targetAccount, $targetNewBalance->amount());
             }
         }
+
 
         $this->transactionRepository->delete($transaction);
     }

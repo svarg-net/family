@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Application\Shopping\Actions;
 
 use App\Domain\Shopping\Contracts\ShoppingItemRepositoryInterface;
-use App\Domain\Shopping\Contracts\ShoppingListRepositoryInterface;
 use App\Domain\Shopping\Enums\ShoppingListEventType;
 use App\Domain\Shopping\Services\ShoppingListEventLogger;
 use App\Models\ShoppingItem;
@@ -17,11 +16,9 @@ final readonly class ToggleItemCheckedAction
 {
     public function __construct(
         private ShoppingItemRepositoryInterface $repository,
-        private ShoppingListRepositoryInterface $listRepository,
         private CheckListCompletionAction       $checkCompletionAction,
         private ShoppingListEventLogger         $eventLogger
-    )
-    {
+    ) {
     }
 
     /**
@@ -40,7 +37,6 @@ final readonly class ToggleItemCheckedAction
             throw new AuthorizationException('У вас нет прав для редактирования этого списка.');
         }
 
-
         $oldStatus = $item->is_bought;
         $updatedItem = $this->repository->toggleChecked($item, $user->id);
 
@@ -55,6 +51,6 @@ final readonly class ToggleItemCheckedAction
 
         $this->checkCompletionAction->execute($updatedItem->shoppingList, $user);
 
-        return $updatedItem->fresh();
+        return $updatedItem;
     }
 }

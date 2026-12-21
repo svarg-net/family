@@ -19,6 +19,8 @@ final readonly class UpdateExpenseCategoryAction
     }
 
     /**
+     * @param array<string, mixed> $data
+     *
      * @throws ModelNotFoundException
      * @throws AuthorizationException
      */

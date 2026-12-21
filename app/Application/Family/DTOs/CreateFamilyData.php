@@ -35,6 +35,9 @@ final readonly class CreateFamilyData
         return strtoupper(bin2hex(random_bytes(5)));
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toEloquentArray(): array
     {
         return [

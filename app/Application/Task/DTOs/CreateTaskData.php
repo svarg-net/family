@@ -29,6 +29,9 @@ final readonly class CreateTaskData
         }
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toEloquentArray(): array
     {
         return [

@@ -94,7 +94,7 @@ final readonly class CreateTransactionAction
                 // 4. Обновляем балансы счетов
                 $this->accountRepository->updateBalance($account, $newBalance->amount());
 
-                if ($data->type === TransactionType::TRANSFER && $targetAccount !== null) {
+                if ($data->type === TransactionType::TRANSFER) {
                     $targetNewBalance = $targetAccount->balance->add($data->amount);
                     $this->accountRepository->updateBalance($targetAccount, $targetNewBalance->amount());
                 }

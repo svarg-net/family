@@ -19,6 +19,8 @@ final readonly class UpdateShoppingCategoryAction
     }
 
     /**
+     * @param array<string, mixed> $data
+     *
      * @throws ModelNotFoundException
      * @throws AuthorizationException
      */
