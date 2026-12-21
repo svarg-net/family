@@ -13,6 +13,9 @@ final readonly class UpdateFamilyData
         public ?string $avatar,
     ) {}
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toEloquentArray(): array
     {
         return array_filter([

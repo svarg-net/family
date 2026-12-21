@@ -39,6 +39,9 @@ final readonly class CreateTransactionData
         }
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function toEloquentArray(): array
     {
         return [
