@@ -8,11 +8,15 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+
 // Переименовываем импорт, чтобы IDE не путал его с App\Models\User
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 
 final class SocialAuthAction
 {
+    /**
+     * @return array<string, mixed>
+     */
     public function execute(string $provider, SocialiteUserContract $socialUser): array
     {
         // 1. Ищем существующую привязку (используем ::query() для подсказки IDE)

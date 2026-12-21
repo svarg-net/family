@@ -18,6 +18,8 @@ final readonly class CreateTaskCategoryAction
     }
 
     /**
+     * @param array<string, mixed> $data
+     * 
      * @throws AuthorizationException
      */
     public function execute(array $data, User $user): TaskCategory

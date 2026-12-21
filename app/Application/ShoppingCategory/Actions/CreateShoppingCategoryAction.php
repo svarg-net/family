@@ -18,6 +18,8 @@ final readonly class CreateShoppingCategoryAction
     }
 
     /**
+     * @param array<string, mixed> $data
+     *
      * @throws AuthorizationException
      */
     public function execute(array $data, User $user): ShoppingCategory

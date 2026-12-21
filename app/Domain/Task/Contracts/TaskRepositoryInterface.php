@@ -10,12 +10,12 @@ use Illuminate\Support\Collection;
 interface TaskRepositoryInterface
 {
     /**
-     * Создать новую задачу
+     * @param array<string, mixed> $data
      */
     public function create(array $data): Task;
 
     /**
-     * Обновить существующую задачу
+     * @param array<string, mixed> $data
      */
     public function update(Task $task, array $data): Task;
 
@@ -30,13 +30,12 @@ interface TaskRepositoryInterface
     public function findById(int $id): ?Task;
 
     /**
-     * Получить все задачи пользователя (его личные + семейные, где он участник)
-     * Это ключевой метод, который скрывает сложную SQL-логику от бизнес-уровня
+     * @return Collection<int, Task>
      */
     public function getForUser(int $userId, ?string $status = null): Collection;
 
     /**
-     * Получить задачи, назначенные конкретному пользователю (исполнитель)
+     * @return Collection<int, Task>
      */
     public function getAssignedToUser(int $userId): Collection;
 }

@@ -16,6 +16,9 @@ final readonly class GetBudgetStatusAction
         private ExpenseCategoryRepositoryInterface $expenseCategoryRepository
     ) {}
 
+    /**
+     * @return \Illuminate\Support\Collection<int, mixed>
+     */
     public function execute(User $user, int $month, int $year): Collection
     {
         $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth();

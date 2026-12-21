@@ -10,7 +10,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 interface TaskSearchInterface
 {
     /**
-     * Выполнить полнотекстовый поиск задач
+     * @return \Illuminate\Pagination\LengthAwarePaginator<\App\Models\Task>
      */
     public function search(TaskSearchCriteria $criteria): LengthAwarePaginator;
 }

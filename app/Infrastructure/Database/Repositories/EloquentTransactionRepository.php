@@ -45,6 +45,9 @@ final readonly class EloquentTransactionRepository implements TransactionReposit
             ->get();
     }
 
+    /**
+     * @return \Illuminate\Pagination\LengthAwarePaginator<\App\Models\Transaction>
+     */
     public function getByUser(int $userId, ?string $type = null, int $perPage = 20): LengthAwarePaginator
     {
         $query = $this->model->query()->where('user_id', $userId);

@@ -15,6 +15,9 @@ final readonly class GetUserTasksAction
     {
     }
 
+    /**
+     * @return \Illuminate\Support\Collection<int, \App\Models\Task>
+     */
     public function execute(int $userId, ?string $status = null): Collection
     {
         return $this->repository->getForUser($userId, $status);

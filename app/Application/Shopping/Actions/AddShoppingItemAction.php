@@ -25,6 +25,8 @@ final readonly class AddShoppingItemAction
     }
 
     /**
+     * @param array<string, mixed> $data
+     *
      * @throws ModelNotFoundException
      * @throws AuthorizationException
      * @throws InvalidArgumentException

@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Domain\Transaction\Contracts;
 
 use App\Models\Transaction;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 interface TransactionRepositoryInterface
 {
     /**
-     * Создать новую транзакцию
+     * @param array<string, mixed> $data
      */
     public function create(array $data): Transaction;
 
@@ -20,19 +21,19 @@ interface TransactionRepositoryInterface
     public function findById(int $id): ?Transaction;
 
     /**
-     * Получить транзакции по конкретному счёту (с фильтрацией по типу)
+     * @return Collection<int, Transaction>
      */
     public function getByAccount(int $accountId, string $type = 'all'): Collection;
 
     /**
-     * Получить последние N транзакций пользователя (для дашборда)
+     * @return Collection<int, Transaction>
      */
     public function getRecentByUser(int $userId, int $limit = 10): Collection;
 
     /**
-     * Получить все транзакции пользователя с пагинацией (для истории)
+     * @return \Illuminate\Pagination\LengthAwarePaginator<\App\Models\Transaction>
      */
-    public function getByUser(int $userId, ?string $type = null, int $perPage = 20): \Illuminate\Pagination\LengthAwarePaginator;
+    public function getByUser(int $userId, ?string $type = null, int $perPage = 20): LengthAwarePaginator;
 
     /**
      * Удалить транзакцию (soft delete)
@@ -40,7 +41,7 @@ interface TransactionRepositoryInterface
     public function delete(Transaction $transaction): bool;
 
     /**
-     * Обновить транзакцию
+     * @param array<string, mixed> $data
      */
     public function update(Transaction $transaction, array $data): Transaction;
 

@@ -10,6 +10,9 @@ use App\Models\User;
 
 final readonly class ShoppingListEventLogger
 {
+    /**
+     * @param array<string, mixed> $metadata
+     */
     public function log(
         int $listId,
         User $user,
