@@ -31,7 +31,7 @@ interface TransactionRepositoryInterface
     public function getRecentByUser(int $userId, int $limit = 10): Collection;
 
     /**
-     * @return \Illuminate\Pagination\LengthAwarePaginator<\App\Models\Transaction>
+     * @return LengthAwarePaginator<int, Transaction>
      */
     public function getByUser(int $userId, ?string $type = null, int $perPage = 20): LengthAwarePaginator;
 

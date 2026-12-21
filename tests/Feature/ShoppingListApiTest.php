@@ -38,11 +38,16 @@ class ShoppingListApiTest extends TestCase
     {
         $user = User::factory()->create();
         $list = ShoppingList::create([
-            'user_id' => $user->id, 'name' => 'Тест', 'status' => 'active', 'visibility' => 'private',
+            'user_id' => $user->id,
+            'name' => 'Тест',
+            'status' => 'active',
+            'visibility' => 'private',
         ]);
         $item = ShoppingItem::create([
-            'shopping_list_id' => $list->id, 'name' => 'Хлеб',
-            'quantity' => 1, 'is_bought' => false,
+            'shopping_list_id' => $list->id,
+            'name' => 'Хлеб',
+            'quantity' => 1,
+            'is_bought' => false,
         ]);
 
         $response = $this->actingAs($user)->patchJson(
@@ -50,14 +55,15 @@ class ShoppingListApiTest extends TestCase
         );
 
         $response->assertStatus(200);
-        $this->assertTrue($item->fresh()->is_bought);
+        $this->assertTrue($item->refresh()->is_bought);
 
         // Переключаем обратно
         $this->actingAs($user)->patchJson(
             "/api/shopping-lists/{$list->id}/items/{$item->id}/toggle"
         );
-        $this->assertFalse($item->fresh()->is_bought);
+        $this->assertFalse($item->refresh()->is_bought);
     }
+
 
     public function test_can_update_shopping_item(): void
     {

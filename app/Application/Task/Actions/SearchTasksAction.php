@@ -18,7 +18,7 @@ final readonly class SearchTasksAction
     }
 
     /**
-     * @return \Illuminate\Pagination\LengthAwarePaginator<\App\Models\Task>
+     * @return \Illuminate\Pagination\LengthAwarePaginator<int, \App\Models\Task>
      */
     public function execute(TaskSearchCriteria $criteria): LengthAwarePaginator
     {

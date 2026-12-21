@@ -9,14 +9,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
- * @property string $type
- * @property float $amount
+ * @property string $title
+ * @property TransactionType $type
+ * @property string $amount
+ * @property string $currency
  * @property string|null $description
  * @property int $account_id
  * @property int|null $transfer_to_account_id
  * @property int|null $expense_category_id
  * @property int|null $income_category_id
  * @property int $user_id
+ * @property \Carbon\Carbon $transaction_date
+ * @property string|null $idempotency_key
  * @property string|null $fiscal_fingerprint
  * @property \Carbon\Carbon|null $created_at
  * @property \Carbon\Carbon|null $updated_at
@@ -28,6 +32,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ExpenseCategory|null $expenseCategory
  * @property-read IncomeCategory|null $incomeCategory
  */
+
 #[Fillable([
     'title',
     'description',
@@ -45,7 +50,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class Transaction extends Model
 {
-
+    /**
+     * @return string[]
+     */
     protected function casts(): array
     {
         return [
