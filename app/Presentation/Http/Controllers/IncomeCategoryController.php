@@ -8,6 +8,8 @@ use App\Application\IncomeCategory\Actions\CreateIncomeCategoryAction;
 use App\Application\IncomeCategory\Actions\DeleteIncomeCategoryAction;
 use App\Application\IncomeCategory\Actions\UpdateIncomeCategoryAction;
 use App\Domain\IncomeCategory\Contracts\IncomeCategoryRepositoryInterface;
+use App\Models\User;
+use App\Presentation\Http\Controllers\Concerns\HasAuthenticatedUser;
 use App\Presentation\Http\Requests\IncomeCategoryRequest;
 use App\Presentation\Http\Resources\IncomeCategoryResource;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -19,19 +21,21 @@ use InvalidArgumentException;
 
 final readonly class IncomeCategoryController
 {
+    use HasAuthenticatedUser;
     public function __construct(
         private CreateIncomeCategoryAction        $createAction,
         private UpdateIncomeCategoryAction        $updateAction,
         private DeleteIncomeCategoryAction        $deleteAction,
         private IncomeCategoryRepositoryInterface $repository,
-    )
-    {
+    ) {
     }
 
     public function store(IncomeCategoryRequest $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
+
         try {
-            $category = $this->createAction->execute($request->validated(), $request->user());
+            $category = $this->createAction->execute($request->validated(), $user);
             return response()->json(new IncomeCategoryResource($category), 201);
         } catch (AuthorizationException $e) {
             return response()->json(['message' => $e->getMessage()], 403);
@@ -40,11 +44,11 @@ final readonly class IncomeCategoryController
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $userId = $request->user()->id;
-        $familyId = $request->query('family_id');
-        $includeSystem = $request->query('include_system', true) === 'true';
+        $user = $this->getAuthenticatedUser($request);
+        $familyId = $request->query('family_id') !== null ? (int) $request->query('family_id') : null;
+        $includeSystem = $request->boolean('include_system', true);
 
-        $categories = $this->repository->getForUser($userId, $familyId, $includeSystem);
+        $categories = $this->repository->getForUser($user->id, $familyId, $includeSystem);
 
         return IncomeCategoryResource::collection($categories);
     }
@@ -62,8 +66,10 @@ final readonly class IncomeCategoryController
 
     public function update(int $id, IncomeCategoryRequest $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
+
         try {
-            $category = $this->updateAction->execute($id, $request->validated(), $request->user());
+            $category = $this->updateAction->execute($id, $request->validated(), $user);
             return response()->json(new IncomeCategoryResource($category), 200);
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
@@ -74,8 +80,10 @@ final readonly class IncomeCategoryController
 
     public function destroy(int $id, Request $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
+
         try {
-            $this->deleteAction->execute($id, $request->user());
+            $this->deleteAction->execute($id, $user);
             return response()->json(['message' => 'Категория удалена'], 200);
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);

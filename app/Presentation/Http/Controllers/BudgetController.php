@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Http\Controllers;
 
 use App\Application\Budget\Actions\GetBudgetStatusAction;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -20,16 +21,22 @@ final readonly class BudgetController
      */
     public function status(Request $request): JsonResponse
     {
+        $user = $request->user();
+
+        if (!$user instanceof User) {
+            abort(401, 'Не авторизован');
+        }
+
         $currentDate = Carbon::now();
 
-        $month = (int) $request->query('month', $currentDate->month);
-        $year = (int) $request->query('year', $currentDate->year);
+        $month = (int) $request->query('month', (string) $currentDate->month);
+        $year = (int) $request->query('year', (string) $currentDate->year);
 
         if ($month < 1 || $month > 12 || $year < 2000 || $year > 2100) {
             return response()->json(['message' => 'Некорректный месяц или год'], 400);
         }
 
-        $status = $this->getStatusAction->execute($request->user(), $month, $year);
+        $status = $this->getStatusAction->execute($user, $month, $year);
 
         return response()->json([
             'month' => $month,

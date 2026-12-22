@@ -5,15 +5,13 @@ declare(strict_types=1);
 namespace App\Presentation\Http\Controllers;
 
 use App\Application\Shopping\Actions\AddShoppingItemAction;
-use App\Application\Shopping\Actions\CheckListCompletionAction;
 use App\Application\Shopping\Actions\CreateShoppingListAction;
 use App\Application\Shopping\Actions\DeleteShoppingListAction;
 use App\Application\Shopping\Actions\ToggleItemCheckedAction;
 use App\Application\Shopping\Actions\UpdateShoppingItemAction;
 use App\Domain\Shopping\Contracts\ShoppingItemRepositoryInterface;
 use App\Domain\Shopping\Contracts\ShoppingListRepositoryInterface;
-use App\Models\ShoppingListEvent;
-use App\Models\User;
+use App\Presentation\Http\Controllers\Concerns\HasAuthenticatedUser;
 use App\Presentation\Http\Requests\AddShoppingItemRequest;
 use App\Presentation\Http\Requests\CreateShoppingListRequest;
 use App\Presentation\Http\Requests\UpdateShoppingItemRequest;
@@ -29,6 +27,8 @@ use InvalidArgumentException;
 
 final readonly class ShoppingListController
 {
+    use HasAuthenticatedUser;
+
     public function __construct(
         private CreateShoppingListAction        $createListAction,
         private AddShoppingItemAction           $addItemAction,
@@ -46,10 +46,7 @@ final readonly class ShoppingListController
      */
     public function store(CreateShoppingListRequest $request): JsonResponse
     {
-        $user = $request->user();
-        if ($user === null) {
-            abort(401, 'Не авторизован');
-        }
+        $user = $this->getAuthenticatedUser($request);
 
         $list = $this->createListAction->execute([
             'name' => $request->validated('name'),
@@ -68,10 +65,7 @@ final readonly class ShoppingListController
      */
     public function index(Request $request): AnonymousResourceCollection
     {
-        $user = $request->user();
-        if ($user === null) {
-            abort(401, 'Не авторизован');
-        }
+        $user = $this->getAuthenticatedUser($request);
 
         $personalLists = $this->listRepository->getByUser($user->id);
 
@@ -94,11 +88,7 @@ final readonly class ShoppingListController
      */
     public function show(int $id, Request $request): JsonResponse
     {
-        $user = $request->user();
-        if ($user === null) {
-            abort(401, 'Не авторизован');
-        }
-
+        $user = $this->getAuthenticatedUser($request);
         $list = $this->listRepository->findById($id);
 
         if (!$list) {
@@ -119,22 +109,16 @@ final readonly class ShoppingListController
      */
     public function addItem(int $id, AddShoppingItemRequest $request): JsonResponse
     {
-        $user = $request->user();
-        if ($user === null) {
-            abort(401, 'Не авторизован');
-        }
+        $user = $this->getAuthenticatedUser($request);
 
         try {
             $item = $this->addItemAction->execute($id, $request->validated(), $user);
 
             return response()->json(new ShoppingItemResource($item), 201);
-
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
-
         } catch (AuthorizationException $e) {
             return response()->json(['message' => $e->getMessage()], 403);
-
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }
@@ -145,19 +129,14 @@ final readonly class ShoppingListController
      */
     public function toggleItem(int $listId, int $itemId, Request $request): JsonResponse
     {
-        $user = $request->user();
-        if ($user === null) {
-            abort(401, 'Не авторизован');
-        }
+        $user = $this->getAuthenticatedUser($request);
 
         try {
             $item = $this->toggleItemAction->execute($itemId, $user);
 
             return response()->json(new ShoppingItemResource($item), 200);
-
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
-
         } catch (AuthorizationException $e) {
             return response()->json(['message' => $e->getMessage()], 403);
         }
@@ -168,11 +147,7 @@ final readonly class ShoppingListController
      */
     public function deleteItem(int $listId, int $itemId, Request $request): JsonResponse
     {
-        $user = $request->user();
-        if ($user === null) {
-            abort(401, 'Не авторизован');
-        }
-
+        $user = $this->getAuthenticatedUser($request);
         $item = $this->itemRepository->findById($itemId);
 
         if (!$item) {
@@ -193,22 +168,16 @@ final readonly class ShoppingListController
      */
     public function updateItem(int $listId, int $itemId, UpdateShoppingItemRequest $request): JsonResponse
     {
-        $user = $request->user();
-        if ($user === null) {
-            abort(401, 'Не авторизован');
-        }
+        $user = $this->getAuthenticatedUser($request);
 
         try {
             $item = $this->updateItemAction->execute($itemId, $request->validated(), $user);
 
             return response()->json(new ShoppingItemResource($item), 200);
-
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
-
         } catch (AuthorizationException $e) {
             return response()->json(['message' => $e->getMessage()], 403);
-
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }
@@ -219,19 +188,14 @@ final readonly class ShoppingListController
      */
     public function destroy(int $id, Request $request): JsonResponse
     {
-        $user = $request->user();
-        if ($user === null) {
-            abort(401, 'Не авторизован');
-        }
+        $user = $this->getAuthenticatedUser($request);
 
         try {
             $this->deleteListAction->execute($id, $user);
 
             return response()->json(['message' => 'Список удалён'], 200);
-
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
-
         } catch (AuthorizationException $e) {
             return response()->json(['message' => $e->getMessage()], 403);
         }
@@ -242,11 +206,7 @@ final readonly class ShoppingListController
      */
     public function history(int $id, Request $request): AnonymousResourceCollection
     {
-        $user = $request->user();
-        if ($user === null) {
-            abort(401, 'Не авторизован');
-        }
-
+        $user = $this->getAuthenticatedUser($request);
         $list = $this->listRepository->findById($id);
 
         if (!$list) {
@@ -257,11 +217,10 @@ final readonly class ShoppingListController
             abort(403, 'Доступ запрещён');
         }
 
-        $events = ShoppingListEvent::query()
-            ->where('shopping_list_id', $id)
+        $events = \App\Models\ShoppingListEvent::where('shopping_list_id', $list->id)
             ->with('user')
-            ->orderBy('created_at', 'desc')
-            ->paginate(50);
+            ->latest()
+            ->get();
 
         return ShoppingListEventResource::collection($events);
     }

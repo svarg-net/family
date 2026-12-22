@@ -8,6 +8,8 @@ use App\Application\ExpenseCategory\Actions\CreateExpenseCategoryAction;
 use App\Application\ExpenseCategory\Actions\DeleteExpenseCategoryAction;
 use App\Application\ExpenseCategory\Actions\UpdateExpenseCategoryAction;
 use App\Domain\ExpenseCategory\Contracts\ExpenseCategoryRepositoryInterface;
+use App\Models\User;
+use App\Presentation\Http\Controllers\Concerns\HasAuthenticatedUser;
 use App\Presentation\Http\Requests\ExpenseCategoryRequest;
 use App\Presentation\Http\Resources\ExpenseCategoryResource;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -19,19 +21,21 @@ use InvalidArgumentException;
 
 final readonly class ExpenseCategoryController
 {
+    use HasAuthenticatedUser;
     public function __construct(
         private CreateExpenseCategoryAction        $createAction,
         private UpdateExpenseCategoryAction        $updateAction,
         private DeleteExpenseCategoryAction        $deleteAction,
         private ExpenseCategoryRepositoryInterface $repository,
-    )
-    {
+    ) {
     }
 
     public function store(ExpenseCategoryRequest $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
+
         try {
-            $category = $this->createAction->execute($request->validated(), $request->user());
+            $category = $this->createAction->execute($request->validated(), $user);
             return response()->json(new ExpenseCategoryResource($category), 201);
         } catch (AuthorizationException $e) {
             return response()->json(['message' => $e->getMessage()], 403);
@@ -40,11 +44,11 @@ final readonly class ExpenseCategoryController
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $userId = $request->user()->id;
-        $familyId = $request->query('family_id');
-        $includeSystem = $request->query('include_system', true) === 'true';
+        $user = $this->getAuthenticatedUser($request);
+        $familyId = $request->query('family_id') !== null ? (int) $request->query('family_id') : null;
+        $includeSystem = $request->boolean('include_system', true);
 
-        $categories = $this->repository->getForUser($userId, $familyId, $includeSystem);
+        $categories = $this->repository->getForUser($user->id, $familyId, $includeSystem);
 
         return ExpenseCategoryResource::collection($categories);
     }
@@ -62,8 +66,10 @@ final readonly class ExpenseCategoryController
 
     public function update(int $id, ExpenseCategoryRequest $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
+
         try {
-            $category = $this->updateAction->execute($id, $request->validated(), $request->user());
+            $category = $this->updateAction->execute($id, $request->validated(), $user);
             return response()->json(new ExpenseCategoryResource($category), 200);
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
@@ -74,8 +80,10 @@ final readonly class ExpenseCategoryController
 
     public function destroy(int $id, Request $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
+
         try {
-            $this->deleteAction->execute($id, $request->user());
+            $this->deleteAction->execute($id, $user);
             return response()->json(['message' => 'Категория удалена'], 200);
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);

@@ -6,12 +6,16 @@ namespace App\Presentation\Http\Controllers;
 
 use App\Application\Auth\Actions\SocialAuthAction;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Throwable;
 
-final class SocialAuthController
+final readonly class SocialAuthController
 {
+    private const array ALLOWED_PROVIDERS = ['vk', 'google', 'yandex'];
+
     public function __construct(
         private SocialAuthAction $socialAuthAction
     ) {}
@@ -42,22 +46,21 @@ final class SocialAuthController
                 ],
                 'token' => $result['token'],
             ], 200);
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
+            Log::warning('OAuth authentication failed', [
+                'provider' => $provider,
+                'error' => $e->getMessage(),
+            ]);
+
             return response()->json([
                 'message' => 'Ошибка авторизации через ' . ucfirst($provider),
-                'error' => config('app.debug') ? $e->getMessage() : null,
             ], 400);
         }
     }
 
-    /**
-     * @return AbstractProvider
-     */
     private function getDriver(string $provider): AbstractProvider
     {
-        $allowedProviders = ['vk', 'google', 'yandex'];
-
-        if (!in_array($provider, $allowedProviders, true)) {
+        if (!in_array($provider, self::ALLOWED_PROVIDERS, true)) {
             abort(400, 'Провайдер не поддерживается');
         }
 

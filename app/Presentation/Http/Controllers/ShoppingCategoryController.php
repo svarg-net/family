@@ -8,6 +8,8 @@ use App\Application\ShoppingCategory\Actions\CreateShoppingCategoryAction;
 use App\Application\ShoppingCategory\Actions\DeleteShoppingCategoryAction;
 use App\Application\ShoppingCategory\Actions\UpdateShoppingCategoryAction;
 use App\Domain\ShoppingCategory\Contracts\ShoppingCategoryRepositoryInterface;
+use App\Models\User;
+use App\Presentation\Http\Controllers\Concerns\HasAuthenticatedUser;
 use App\Presentation\Http\Requests\ShoppingCategoryRequest;
 use App\Presentation\Http\Resources\ShoppingCategoryResource;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -19,6 +21,8 @@ use InvalidArgumentException;
 
 final readonly class ShoppingCategoryController
 {
+    use HasAuthenticatedUser;
+
     public function __construct(
         private CreateShoppingCategoryAction        $createAction,
         private UpdateShoppingCategoryAction        $updateAction,
@@ -30,8 +34,10 @@ final readonly class ShoppingCategoryController
 
     public function store(ShoppingCategoryRequest $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
+
         try {
-            $category = $this->createAction->execute($request->validated(), $request->user());
+            $category = $this->createAction->execute($request->validated(), $user);
             return response()->json(new ShoppingCategoryResource($category), 201);
         } catch (AuthorizationException $e) {
             return response()->json(['message' => $e->getMessage()], 403);
@@ -40,11 +46,10 @@ final readonly class ShoppingCategoryController
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $userId = $request->user()->id;
-        $familyId = $request->query('family_id');
-        $includeSystem = $request->query('include_system', true) === 'true';
+        $user = $this->getAuthenticatedUser($request);
+        $familyId = $request->query('family_id') !== null ? (int)$request->query('family_id') : null;
 
-        $categories = $this->repository->getForUser($userId, $familyId);
+        $categories = $this->repository->getForUser($user->id, $familyId);
 
         return ShoppingCategoryResource::collection($categories);
     }
@@ -62,8 +67,10 @@ final readonly class ShoppingCategoryController
 
     public function update(int $id, ShoppingCategoryRequest $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
+
         try {
-            $category = $this->updateAction->execute($id, $request->validated(), $request->user());
+            $category = $this->updateAction->execute($id, $request->validated(), $user);
             return response()->json(new ShoppingCategoryResource($category), 200);
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
@@ -74,8 +81,10 @@ final readonly class ShoppingCategoryController
 
     public function destroy(int $id, Request $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
+
         try {
-            $this->deleteAction->execute($id, $request->user());
+            $this->deleteAction->execute($id, $user);
             return response()->json(['message' => 'Категория удалена'], 200);
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
