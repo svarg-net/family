@@ -46,7 +46,7 @@ final readonly class EloquentTransactionRepository implements TransactionReposit
     }
 
     /**
-     * @return \Illuminate\Pagination\LengthAwarePaginator<\App\Models\Transaction>
+     * @return LengthAwarePaginator<int, Transaction>
      */
     public function getByUser(int $userId, ?string $type = null, int $perPage = 20): LengthAwarePaginator
     {
@@ -67,7 +67,7 @@ final readonly class EloquentTransactionRepository implements TransactionReposit
     public function update(Transaction $transaction, array $data): Transaction
     {
         $transaction->update($data);
-        return $transaction->fresh();
+        return $transaction->refresh();
     }
 
     public function findByIdempotencyKey(string $key): ?Transaction

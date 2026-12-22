@@ -23,7 +23,7 @@ final readonly class EloquentFamilyRepository implements FamilyRepositoryInterfa
     public function update(Family $family, array $data): Family
     {
         $family->update($data);
-        return $family->fresh();
+        return $family->refresh();
     }
 
     public function findByInviteCode(string $code): ?Family
