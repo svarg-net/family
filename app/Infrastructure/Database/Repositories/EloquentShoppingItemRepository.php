@@ -38,7 +38,7 @@ final class EloquentShoppingItemRepository implements ShoppingItemRepositoryInte
     public function update(ShoppingItem $item, array $data): ShoppingItem
     {
         $item->update($data);
-        return $item->fresh();
+        return $item->refresh();
     }
 
     public function delete(ShoppingItem $item): bool
@@ -53,6 +53,6 @@ final class EloquentShoppingItemRepository implements ShoppingItemRepositoryInte
             'bought_by' => $item->is_bought ? null : $userId,
         ]);
 
-        return $item->fresh();
+        return $item->refresh();
     }
 }

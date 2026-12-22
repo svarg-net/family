@@ -43,7 +43,7 @@ final class EloquentShoppingCategoryRepository implements ShoppingCategoryReposi
     public function update(ShoppingCategory $category, array $data): ShoppingCategory
     {
         $category->update($data);
-        return $category->fresh();
+        return $category->refresh();
     }
 
     public function delete(ShoppingCategory $category): bool

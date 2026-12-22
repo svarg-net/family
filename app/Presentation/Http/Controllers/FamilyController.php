@@ -13,6 +13,7 @@ use App\Application\Family\DTOs\JoinFamilyData;
 use App\Application\Family\DTOs\UpdateFamilyData;
 use App\Models\Family;
 use App\Models\User;
+use App\Presentation\Http\Controllers\Concerns\HasAuthenticatedUser;
 use App\Presentation\Http\Requests\CreateFamilyRequest;
 use App\Presentation\Http\Requests\JoinFamilyRequest;
 use App\Presentation\Http\Requests\UpdateFamilyRequest;
@@ -24,20 +25,25 @@ use Illuminate\Http\Request;
 
 final readonly class FamilyController
 {
+    use HasAuthenticatedUser;
     public function __construct(
-        private CreateFamilyAction $createFamilyAction,
-        private UpdateFamilyAction $updateFamilyAction,
-        private JoinFamilyAction $joinFamilyAction,
+        private CreateFamilyAction       $createFamilyAction,
+        private UpdateFamilyAction       $updateFamilyAction,
+        private JoinFamilyAction         $joinFamilyAction,
         private RemoveFamilyMemberAction $removeFamilyMemberAction
-    ) {}
+    )
+    {
+    }
 
     public function store(CreateFamilyRequest $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
+
         $dto = new CreateFamilyData(
             name: $request->validated('name'),
             description: $request->validated('description'),
             avatar: $request->validated('avatar'),
-            owner: $request->user(),
+            owner: $user,
         );
 
         $family = $this->createFamilyAction->execute($dto);
@@ -46,6 +52,8 @@ final readonly class FamilyController
 
     public function update(int $id, UpdateFamilyRequest $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
+
         try {
             $dto = new UpdateFamilyData(
                 familyId: $id,
@@ -54,7 +62,7 @@ final readonly class FamilyController
                 avatar: $request->validated('avatar'),
             );
 
-            $family = $this->updateFamilyAction->execute($dto, $request->user()->id);
+            $family = $this->updateFamilyAction->execute($dto, $user->id);
             return response()->json(new FamilyResource($family));
         } catch (AuthorizationException $e) {
             return response()->json([
@@ -73,10 +81,12 @@ final readonly class FamilyController
 
     public function join(JoinFamilyRequest $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
+
         try {
             $dto = new JoinFamilyData(
-                inviteCode: strtoupper($request->validated('invite_code')),
-                user: $request->user(),
+                inviteCode: strtoupper((string)$request->validated('invite_code')),
+                user: $user,
             );
 
             $family = $this->joinFamilyAction->execute($dto);
@@ -93,10 +103,12 @@ final readonly class FamilyController
 
     public function removeMember(Family $family, User $user, Request $request): JsonResponse
     {
+        $currentUser = $this->getAuthenticatedUser($request);
+
         $this->removeFamilyMemberAction->execute(
             family: $family,
             targetUser: $user,
-            currentUserId: $request->user()->id
+            currentUserId: $currentUser->id
         );
 
         return response()->json([

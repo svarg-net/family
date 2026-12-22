@@ -9,6 +9,8 @@ use App\Application\Account\Actions\DeleteAccountAction;
 use App\Application\Account\Actions\UpdateAccountAction;
 use App\Domain\Account\Contracts\AccountRepositoryInterface;
 use App\Domain\Transaction\Contracts\TransactionRepositoryInterface;
+use App\Models\User;
+use App\Presentation\Http\Controllers\Concerns\HasAuthenticatedUser;
 use App\Presentation\Http\Requests\CreateAccountRequest;
 use App\Presentation\Http\Requests\UpdateAccountRequest;
 use App\Presentation\Http\Resources\AccountResource;
@@ -23,6 +25,8 @@ use InvalidArgumentException;
 
 final readonly class AccountController
 {
+    use HasAuthenticatedUser;
+
     public function __construct(
         private AccountRepositoryInterface     $accountRepository,
         private DeleteAccountAction            $deleteAccountAction,
@@ -39,8 +43,10 @@ final readonly class AccountController
      */
     public function index(Request $request): AnonymousResourceCollection
     {
+        $user = $this->getAuthenticatedUser($request);
+
         $accounts = $this->accountRepository->getForUser(
-            userId: $request->user()->id,
+            userId: $user->id,
             familyId: $request->query('family_id') ? (int)$request->query('family_id') : null
         );
 
@@ -53,13 +59,14 @@ final readonly class AccountController
      */
     public function show(int $id, Request $request): JsonResource
     {
+        $user = $this->getAuthenticatedUser($request);
         $account = $this->accountRepository->findById($id);
 
         if (!$account) {
             abort(404, 'Счёт не найден');
         }
 
-        if ($account->user_id !== $request->user()->id) {
+        if ($account->user_id !== $user->id) {
             abort(403, 'Доступ запрещён');
         }
 
@@ -68,17 +75,16 @@ final readonly class AccountController
 
     public function destroy(int $id, Request $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
+
         try {
-            $this->deleteAccountAction->execute($id, $request->user()->id);
+            $this->deleteAccountAction->execute($id, $user->id);
 
             return response()->json(['message' => 'Счёт удалён'], 200);
-
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
-
         } catch (AuthorizationException $e) {
             return response()->json(['message' => $e->getMessage()], 403);
-
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }
@@ -86,21 +92,20 @@ final readonly class AccountController
 
     public function update(int $id, UpdateAccountRequest $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
+
         try {
             $account = $this->updateAccountAction->execute(
                 $id,
                 $request->validated(),
-                $request->user()->id
+                $user->id
             );
 
             return response()->json(new AccountResource($account), 200);
-
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
-
         } catch (AuthorizationException $e) {
             return response()->json(['message' => $e->getMessage()], 403);
-
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }
@@ -108,6 +113,8 @@ final readonly class AccountController
 
     public function store(CreateAccountRequest $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
+
         $account = $this->createAccountAction->execute([
             'name' => $request->validated('name'),
             'description' => $request->validated('description'),
@@ -115,7 +122,7 @@ final readonly class AccountController
             'currency' => $request->validated('currency'),
             'balance' => $request->validated('balance', 0),
             'visibility' => $request->validated('visibility'),
-            'user_id' => $request->user()->id,
+            'user_id' => $user->id,
             'family_id' => $request->validated('family_id'),
             'category_id' => $request->validated('category_id'),
         ]);
@@ -125,14 +132,14 @@ final readonly class AccountController
 
     public function transactions(int $id, Request $request): AnonymousResourceCollection
     {
+        $user = $this->getAuthenticatedUser($request);
         $account = $this->accountRepository->findById($id);
 
         if (!$account) {
             abort(404, 'Счёт не найден');
         }
 
-        // Проверяем, что счёт принадлежит пользователю
-        if ($account->user_id !== $request->user()->id) {
+        if ($account->user_id !== $user->id) {
             abort(403, 'Доступ запрещён');
         }
 
@@ -146,9 +153,8 @@ final readonly class AccountController
 
         $transactions = $this->transactionRepository->getByAccount($account->id, $type ?? 'all');
 
-        // Для пагинации используем коллекцию
         $paginated = $transactions->forPage(
-            $request->query('page', 1),
+            (int)$request->query('page', 1),
             $perPage
         );
 

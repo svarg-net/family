@@ -46,7 +46,7 @@ final class EloquentIncomeCategoryRepository implements IncomeCategoryRepository
     public function update(IncomeCategory $category, array $data): IncomeCategory
     {
         $category->update($data);
-        return $category->fresh();
+        return $category->refresh();
     }
 
     public function delete(IncomeCategory $category): bool

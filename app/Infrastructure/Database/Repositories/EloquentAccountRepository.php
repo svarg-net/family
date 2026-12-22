@@ -48,7 +48,7 @@ final readonly class EloquentAccountRepository implements AccountRepositoryInter
     public function updateBalance(Account $account, float $newBalance): Account
     {
         $account->update(['balance' => $newBalance]);
-        return $account->fresh();
+        return $account->refresh();
     }
 
     public function delete(Account $account): bool
@@ -59,7 +59,7 @@ final readonly class EloquentAccountRepository implements AccountRepositoryInter
     public function update(Account $account, array $data): Account
     {
         $account->update($data);
-        return $account->fresh();
+        return $account->refresh();
     }
 
     public function create(array $data): Account

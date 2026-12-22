@@ -43,7 +43,7 @@ final class EloquentTaskCategoryRepository implements TaskCategoryRepositoryInte
     public function update(TaskCategory $category, array $data): TaskCategory
     {
         $category->update($data);
-        return $category->fresh();
+        return $category->refresh();
     }
 
     public function delete(TaskCategory $category): bool

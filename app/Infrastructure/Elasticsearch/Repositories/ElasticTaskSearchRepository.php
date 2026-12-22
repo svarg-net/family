@@ -9,6 +9,7 @@ use App\Domain\Task\Contracts\TaskSearchInterface;
 use App\Models\Task;
 use Elastic\Elasticsearch\Client;
 use Elastic\Elasticsearch\Exception\ClientResponseException;
+use Elastic\Elasticsearch\Response\Elasticsearch;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 final readonly class ElasticTaskSearchRepository implements TaskSearchInterface
@@ -21,6 +22,9 @@ final readonly class ElasticTaskSearchRepository implements TaskSearchInterface
         $this->index = config('services.elasticsearch.index', 'tasks');
     }
 
+    /**
+     * @return LengthAwarePaginator<int, Task>
+     */
     public function search(TaskSearchCriteria $criteria): LengthAwarePaginator
     {
         $query = [
@@ -67,17 +71,35 @@ final readonly class ElasticTaskSearchRepository implements TaskSearchInterface
         ];
 
         try {
-            $response = $this->client->search($params);
-            $hits = $response['hits']['hits'] ?? [];
-            $total = $response['hits']['total']['value'] ?? 0;
+            /** @var Elasticsearch|array<string, mixed> $rawResponse */
+            $rawResponse = $this->client->search($params);
+            $response = $rawResponse instanceof Elasticsearch ? $rawResponse->asArray() : $rawResponse;
 
-            $taskIds = collect($hits)->pluck('_id')->filter()->map(fn ($id) => (int) $id)->toArray();
+
+
+            /** @var array<string, mixed> $hitsData */
+            $hitsData = is_array($response['hits'] ?? null) ? $response['hits'] : [];
+
+            /** @var list<array<string, mixed>> $hits */
+            $hits = is_array($hitsData['hits'] ?? null) ? $hitsData['hits'] : [];
+
+            $totalValue = is_array($hitsData['total'] ?? null) ? ($hitsData['total']['value'] ?? 0) : 0;
+            $total = is_numeric($totalValue) ? (int) $totalValue : 0;
+
+            /** @var list<int> $taskIds */
+            $taskIds = collect($hits)
+                ->pluck('_id')
+                ->filter(static fn (mixed $id): bool => is_numeric($id))
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->values()
+                ->all();
 
             $tasks = Task::with(['taskCategory', 'assignedTo', 'family'])->findMany($taskIds);
 
             $sortedTasks = collect($taskIds)
-                ->map(fn ($id) => $tasks->firstWhere('id', $id))
-                ->filter();
+                ->map(static fn (int $id): ?Task => $tasks->firstWhere('id', $id))
+                ->filter()
+                ->values();
 
             $currentPage = $criteria->limit > 0 ? intdiv($criteria->offset, $criteria->limit) + 1 : 1;
 
@@ -86,7 +108,10 @@ final readonly class ElasticTaskSearchRepository implements TaskSearchInterface
                 $total,
                 $criteria->limit,
                 $currentPage,
-                ['path' => request()->url(), 'query' => request()->query()]
+                [
+                    'path' => request()->url(),
+                    'query' => request()->query(),
+                ]
             );
         } catch (ClientResponseException $e) {
             if ($e->getCode() === 404) {

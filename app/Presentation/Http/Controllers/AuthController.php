@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Http\Controllers;
 
 use App\Models\User;
+use App\Presentation\Http\Controllers\Concerns\HasAuthenticatedUser;
 use App\Presentation\Http\Requests\LoginRequest;
 use App\Presentation\Http\Requests\RegisterRequest;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 final class AuthController
 {
+    use HasAuthenticatedUser;
     /**
      * POST /api/auth/register
      */
@@ -67,7 +69,8 @@ final class AuthController
      */
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $this->getAuthenticatedUser($request);
+        $user->currentAccessToken()->delete();
 
         return response()->json([
             'message' => 'Вы успешно вышли из системы.',
@@ -79,13 +82,14 @@ final class AuthController
      */
     public function me(Request $request): JsonResponse
     {
+        $user = $this->getAuthenticatedUser($request);
         return response()->json([
             'user' => [
-                'id' => $request->user()->id,
-                'name' => $request->user()->name,
-                'email' => $request->user()->email,
-                'email_verified_at' => $request->user()->email_verified_at,
-                'created_at' => $request->user()->created_at,
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'email_verified_at' => $user->email_verified_at,
+                'created_at' => $user->created_at,
             ],
         ], 200);
     }

@@ -46,7 +46,7 @@ final class EloquentExpenseCategoryRepository implements ExpenseCategoryReposito
     public function update(ExpenseCategory $category, array $data): ExpenseCategory
     {
         $category->update($data);
-        return $category->fresh();
+        return $category->refresh();
     }
 
     public function delete(ExpenseCategory $category): bool
