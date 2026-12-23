@@ -28,12 +28,13 @@ use App\Infrastructure\Database\Repositories\EloquentTransactionRepository;
 use App\Infrastructure\Elasticsearch\Repositories\ElasticTaskSearchRepository;
 use Elastic\Elasticsearch\Client;
 use Elastic\Elasticsearch\ClientBuilder;
+use Elastic\Elasticsearch\ClientInterface;
 use Illuminate\Support\ServiceProvider;
 
 final class RepositoryServiceProvider extends ServiceProvider
 {
     /**
-     * Массив bindings — самый чистый способ регистрации интерфейсов в Laravel 11+
+     * @var array<class-string, class-string>
      */
     public array $bindings = [
         TaskRepositoryInterface::class => EloquentTaskRepository::class,
@@ -51,18 +52,24 @@ final class RepositoryServiceProvider extends ServiceProvider
     public function register(): void
     {
         // 1. Регистрируем Elasticsearch Client как Singleton
-        $this->app->singleton(Client::class, function () {
+        $this->app->singleton(Client::class, function (): Client {
+            $host = config('services.elasticsearch.host', 'http://localhost:9200');
+
             return ClientBuilder::create()
-                ->setHosts([config('services.elasticsearch.host')])
+                ->setHosts([is_string($host) ? $host : 'http://localhost:9200'])
                 ->build();
         });
 
-        // 2. Привязываем интерфейс к нашей реализации
+        // 2. Привязываем интерфейс клиента к синглтону
+        $this->app->bind(ClientInterface::class, Client::class);
+
+        // 3. Привязываем интерфейс поиска к нашей реализации
         $this->app->bind(
             TaskSearchInterface::class,
             ElasticTaskSearchRepository::class
         );
     }
+
 
     public function boot(): void
     {

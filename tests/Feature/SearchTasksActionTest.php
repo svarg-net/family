@@ -33,7 +33,7 @@ class SearchTasksActionTest extends TestCase
             ->once()
             ->with($criteria)
             ->andReturn($expectedPaginator);
-
+        /** @var TaskSearchInterface&Mockery\MockInterface $mockRepository */
         $action = new SearchTasksAction($mockRepository);
 
         $result = $action->execute($criteria);

@@ -6,8 +6,10 @@ namespace App\Application\Task\Actions;
 
 use App\Application\Task\DTOs\UpdateTaskStatusData;
 use App\Domain\Task\Contracts\TaskRepositoryInterface;
+use App\Domain\Task\Enums\TaskVisibility;
 use App\Models\Task;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 final readonly class UpdateTaskStatusAction
 {
@@ -16,6 +18,7 @@ final readonly class UpdateTaskStatusAction
     ) {}
 
     /**
+     * @throws ModelNotFoundException Если задача не найдена
      * @throws AuthorizationException Если пользователь не имеет прав на изменение задачи
      */
     public function execute(UpdateTaskStatusData $data): Task
@@ -23,11 +26,11 @@ final readonly class UpdateTaskStatusAction
         $task = $this->repository->findById($data->taskId);
 
         if (!$task) {
-            throw new \Illuminate\Database\Eloquent\ModelNotFoundException('Задача не найдена');
+            throw new ModelNotFoundException('Задача не найдена');
         }
 
         $isOwner = $task->user_id === $data->userId;
-        $isFamilyMember = $task->visibility === 'family' && $task->family_id !== null;
+        $isFamilyMember = $task->visibility === TaskVisibility::FAMILY && $task->family_id !== null;
 
         if (!$isOwner && !$isFamilyMember) {
             throw new AuthorizationException('У вас нет прав на изменение этой задачи.');

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Domain\Task\Enums\TaskStatus;
 use App\Models\Task;
 use App\Models\TaskCategory;
 use App\Models\User;
@@ -169,7 +168,7 @@ class TaskApiTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonPath('status', 'done');
 
-        $this->assertEquals('done', $task->fresh()->status->value);
+        $this->assertEquals('done', $task->refresh()->status->value);
     }
 
     public function test_cannot_update_task_status_with_invalid_value(): void
