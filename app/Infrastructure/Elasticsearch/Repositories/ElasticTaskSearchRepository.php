@@ -7,7 +7,7 @@ namespace App\Infrastructure\Elasticsearch\Repositories;
 use App\Application\Task\DTOs\TaskSearchCriteria;
 use App\Domain\Task\Contracts\TaskSearchInterface;
 use App\Models\Task;
-use Elastic\Elasticsearch\Client;
+use Elastic\Elasticsearch\ClientInterface;
 use Elastic\Elasticsearch\Exception\ClientResponseException;
 use Elastic\Elasticsearch\Response\Elasticsearch;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -17,9 +17,10 @@ final readonly class ElasticTaskSearchRepository implements TaskSearchInterface
     private string $index;
 
     public function __construct(
-        private Client $client,
+        private ClientInterface $client,
     ) {
-        $this->index = config('services.elasticsearch.index', 'tasks');
+        $index = config('services.elasticsearch.index', 'tasks');
+        $this->index = is_string($index) ? $index : 'tasks';
     }
 
     /**
@@ -71,10 +72,12 @@ final readonly class ElasticTaskSearchRepository implements TaskSearchInterface
         ];
 
         try {
-            /** @var Elasticsearch|array<string, mixed> $rawResponse */
-            $rawResponse = $this->client->search($params);
-            $response = $rawResponse instanceof Elasticsearch ? $rawResponse->asArray() : $rawResponse;
+            /** @var \Elastic\Elasticsearch\Client $client */
+            $client = $this->client;
 
+            /** @var Elasticsearch|array<string, mixed> $rawResponse */
+            $rawResponse = $client->search($params);
+            $response = $rawResponse instanceof Elasticsearch ? $rawResponse->asArray() : $rawResponse;
 
 
             /** @var array<string, mixed> $hitsData */

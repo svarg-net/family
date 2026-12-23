@@ -38,7 +38,7 @@ class TransactionApiTest extends TestCase
             ->assertJsonPath('amount', '1500.00')
             ->assertJsonPath('expense_category.name', 'Еда');
 
-        $this->assertEquals(8500.00, $account->fresh()->balance->amount());
+        $this->assertEquals(8500.00, $account->refresh()->balance->amount());
     }
 
     public function test_cannot_create_expense_with_income_category(): void
@@ -82,7 +82,7 @@ class TransactionApiTest extends TestCase
             ->assertJsonPath('type', 'income')
             ->assertJsonPath('income_category.name', 'Зарплата');
 
-        $this->assertEquals(100000.00, $account->fresh()->balance->amount());
+        $this->assertEquals(100000.00, $account->refresh()->balance->amount());
     }
 
     public function test_can_create_transfer_between_accounts(): void
@@ -108,8 +108,8 @@ class TransactionApiTest extends TestCase
         $response->assertStatus(201)->assertJsonPath('type', 'transfer');
 
         // Проверяем, что балансы обновились у обоих счетов
-        $this->assertEquals(7000.00, $source->fresh()->balance->amount());
-        $this->assertEquals(8000.00, $target->fresh()->balance->amount());
+        $this->assertEquals(7000.00, $source->refresh()->balance->amount());
+        $this->assertEquals(8000.00, $target->refresh()->balance->amount());
     }
 
     public function test_cannot_transfer_to_same_account(): void
@@ -177,7 +177,7 @@ class TransactionApiTest extends TestCase
 
         $response->assertStatus(200);
         // Баланс должен уменьшиться ещё на 1000 (разница между старой и новой суммой)
-        $this->assertEquals(8000.00, $account->fresh()->balance->amount());
+        $this->assertEquals(8000.00, $account->refresh()->balance->amount());
     }
 
     public function test_can_delete_transaction_and_rollback_balance(): void
@@ -201,7 +201,7 @@ class TransactionApiTest extends TestCase
 
         $response->assertStatus(200);
         // Баланс должен вернуться к 10000
-        $this->assertEquals(10000.00, $account->fresh()->balance->amount());
+        $this->assertEquals(10000.00, $account->refresh()->balance->amount());
         $this->assertNull(Transaction::find($transaction->id));
     }
 
@@ -226,14 +226,14 @@ class TransactionApiTest extends TestCase
         // 1. Первый запрос создаёт транзакцию
         $response1 = $this->actingAs($user)->postJson('/api/transactions', $payload);
         $response1->assertStatus(201);
-        $this->assertEquals(8500.00, $account->fresh()->balance->amount());
+        $this->assertEquals(8500.00, $account->refresh()->balance->amount());
 
         // 2. Второй запрос с тем же ключом НЕ создаёт новую транзакцию и НЕ списывает деньги снова
         $response2 = $this->actingAs($user)->postJson('/api/transactions', $payload);
         $response2->assertStatus(201); // Или 200, в зависимости от реализации возврата существующей
 
         // Баланс должен остаться 8500, а не 7000
-        $this->assertEquals(8500.00, $account->fresh()->balance->amount());
+        $this->assertEquals(8500.00, $account->refresh()->balance->amount());
         $this->assertEquals(1, Transaction::where('user_id', $user->id)->count());
     }
 

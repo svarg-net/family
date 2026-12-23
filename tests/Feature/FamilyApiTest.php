@@ -28,6 +28,7 @@ class FamilyApiTest extends TestCase
 
         // Проверяем, что создатель автоматически стал владельцем (owner)
         $family = Family::where('name', 'Семья Ивановых')->first();
+        $this->assertNotNull($family);
         $this->assertEquals($user->id, $family->owner_id);
     }
 

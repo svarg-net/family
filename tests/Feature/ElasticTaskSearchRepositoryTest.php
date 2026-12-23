@@ -9,11 +9,23 @@ use App\Models\Family;
 use App\Models\Task;
 use App\Models\User;
 use Elastic\Elasticsearch\Client;
+use Elastic\Elasticsearch\ClientInterface;
 use Elastic\Elasticsearch\Exception\ClientResponseException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Pagination\LengthAwarePaginator;
+use PHPUnit\Framework\MockObject\MockObject;
 use Tests\TestCase;
 
+/**
+ * Расширяем ClientInterface для PHPUnit 11+, чтобы физически объявить магический метод search()
+ */
+interface MockableElasticClient extends ClientInterface
+{
+    /**
+     * @param array<string, mixed> $params
+     */
+    public function search(array $params = []): mixed;
+}
 class ElasticTaskSearchRepositoryTest extends TestCase
 {
     use RefreshDatabase;
@@ -36,7 +48,7 @@ class ElasticTaskSearchRepositoryTest extends TestCase
             'visibility' => 'private'
         ]);
 
-        $mockClient = $this->createMock(Client::class);
+        $mockClient = $this->createMockClient();
 
         $mockClient->expects($this->once())
             ->method('search')
@@ -69,7 +81,7 @@ class ElasticTaskSearchRepositoryTest extends TestCase
 
         $this->assertInstanceOf(LengthAwarePaginator::class, $result);
         $this->assertCount(1, $result);
-        $this->assertEquals($task1->id, $result->first()->id);
+        $this->assertEquals($task1->id, $result->first()?->id);
     }
 
     public function test_search_handles_missing_index_gracefully(): void
@@ -78,7 +90,7 @@ class ElasticTaskSearchRepositoryTest extends TestCase
 
         $exception = new ClientResponseException('Not Found', 404);
 
-        $mockClient = $this->createMock(Client::class);
+        $mockClient = $this->createMockClient();
         $mockClient->expects($this->once())
             ->method('search')
             ->willThrowException($exception);
@@ -121,7 +133,7 @@ class ElasticTaskSearchRepositoryTest extends TestCase
             'visibility' => 'private'
         ]);
 
-        $mockClient = $this->createMock(Client::class);
+        $mockClient = $this->createMockClient();
 
         $mockClient->expects($this->once())
             ->method('search')
@@ -166,7 +178,7 @@ class ElasticTaskSearchRepositoryTest extends TestCase
 
         $this->assertInstanceOf(LengthAwarePaginator::class, $result);
         $this->assertCount(1, $result);
-        $this->assertEquals($task1->id, $result->first()->id);
+        $this->assertEquals($task1->id, $result->first()?->id);
         $this->assertEquals(1, $result->total());
     }
 
@@ -181,7 +193,7 @@ class ElasticTaskSearchRepositoryTest extends TestCase
             'visibility' => 'private'
         ]);
 
-        $mockClient = $this->createMock(Client::class);
+        $mockClient = $this->createMockClient();
 
         $mockClient->expects($this->once())
             ->method('search')
@@ -241,7 +253,7 @@ class ElasticTaskSearchRepositoryTest extends TestCase
             'family_id' => $familyId,
         ]);
 
-        $mockClient = $this->createMock(Client::class);
+        $mockClient = $this->createMockClient();
 
         $mockClient->expects($this->once())
             ->method('search')
@@ -286,7 +298,7 @@ class ElasticTaskSearchRepositoryTest extends TestCase
 
     public function test_search_uses_match_all_when_no_criteria(): void
     {
-        $mockClient = $this->createMock(Client::class);
+        $mockClient = $this->createMockClient();
 
         $mockClient->expects($this->once())
             ->method('search')
@@ -325,7 +337,7 @@ class ElasticTaskSearchRepositoryTest extends TestCase
 
         $exception = new ClientResponseException('Internal Server Error', 500);
 
-        $mockClient = $this->createMock(Client::class);
+        $mockClient = $this->createMockClient();
         $mockClient->expects($this->once())
             ->method('search')
             ->willThrowException($exception);
@@ -346,4 +358,13 @@ class ElasticTaskSearchRepositoryTest extends TestCase
 
         $repository->search($criteria);
     }
+
+    /**
+     * @return MockableElasticClient&MockObject
+     */
+    private function createMockClient(): MockableElasticClient
+    {
+        return $this->createMock(MockableElasticClient::class);
+    }
+
 }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Domain\Task\Enums\TaskPriority;
 use App\Domain\Task\Enums\TaskStatus;
+use App\Domain\Task\Enums\TaskVisibility;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,8 +14,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int $id
  * @property string $title
  * @property string|null $description
- * @property string $status
- * @property string $priority
+ * @property TaskStatus $status
+ * @property TaskPriority $priority
+ * @property TaskVisibility $visibility
  * @property int|null $task_category_id
  * @property int $user_id
  * @property int|null $family_id
