@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Models\Task;
@@ -34,9 +36,9 @@ class TaskApiTest extends TestCase
         ]);
 
         $response->assertStatus(201)
-            ->assertJsonPath('title', 'Подготовить отчёт')
-            ->assertJsonPath('priority', 'high')
-            ->assertJsonPath('status', 'todo');
+            ->assertJsonPath('data.title', 'Подготовить отчёт')
+            ->assertJsonPath('data.priority', 'high')
+            ->assertJsonPath('data.status', 'todo');
     }
 
     public function test_can_create_task_with_minimal_fields(): void
@@ -51,7 +53,7 @@ class TaskApiTest extends TestCase
         ]);
 
         $response->assertStatus(201)
-            ->assertJsonPath('title', 'Купить молоко');
+            ->assertJsonPath('data.title', 'Купить молоко');
     }
 
     public function test_cannot_create_task_without_title(): void
@@ -166,7 +168,7 @@ class TaskApiTest extends TestCase
         ]);
 
         $response->assertStatus(200)
-            ->assertJsonPath('status', 'done');
+            ->assertJsonPath('data.status', 'done');
 
         $this->assertEquals('done', $task->refresh()->status->value);
     }

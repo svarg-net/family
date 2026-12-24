@@ -8,7 +8,6 @@ use App\Application\TaskCategory\Actions\CreateTaskCategoryAction;
 use App\Application\TaskCategory\Actions\DeleteTaskCategoryAction;
 use App\Application\TaskCategory\Actions\UpdateTaskCategoryAction;
 use App\Domain\TaskCategory\Contracts\TaskCategoryRepositoryInterface;
-use App\Models\User;
 use App\Presentation\Http\Controllers\Concerns\HasAuthenticatedUser;
 use App\Presentation\Http\Requests\TaskCategoryRequest;
 use App\Presentation\Http\Resources\TaskCategoryResource;
@@ -22,6 +21,7 @@ use InvalidArgumentException;
 final readonly class TaskCategoryController
 {
     use HasAuthenticatedUser;
+
     public function __construct(
         private CreateTaskCategoryAction        $createAction,
         private UpdateTaskCategoryAction        $updateAction,
@@ -36,7 +36,10 @@ final readonly class TaskCategoryController
 
         try {
             $category = $this->createAction->execute($request->validated(), $user);
-            return response()->json(new TaskCategoryResource($category), 201);
+
+            return (new TaskCategoryResource($category))
+                ->response()
+                ->setStatusCode(201);
         } catch (AuthorizationException $e) {
             return response()->json(['message' => $e->getMessage()], 403);
         }
@@ -52,7 +55,7 @@ final readonly class TaskCategoryController
         return TaskCategoryResource::collection($categories);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(int $id): TaskCategoryResource|JsonResponse
     {
         $category = $this->repository->findById($id);
 
@@ -60,16 +63,17 @@ final readonly class TaskCategoryController
             return response()->json(['message' => 'Категория не найдена'], 404);
         }
 
-        return response()->json(new TaskCategoryResource($category), 200);
+        return new TaskCategoryResource($category);
     }
 
-    public function update(int $id, TaskCategoryRequest $request): JsonResponse
+    public function update(int $id, TaskCategoryRequest $request): TaskCategoryResource|JsonResponse
     {
         $user = $this->getAuthenticatedUser($request);
 
         try {
             $category = $this->updateAction->execute($id, $request->validated(), $user);
-            return response()->json(new TaskCategoryResource($category), 200);
+
+            return new TaskCategoryResource($category);
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
         } catch (AuthorizationException $e) {

@@ -8,7 +8,6 @@ use App\Application\ExpenseCategory\Actions\CreateExpenseCategoryAction;
 use App\Application\ExpenseCategory\Actions\DeleteExpenseCategoryAction;
 use App\Application\ExpenseCategory\Actions\UpdateExpenseCategoryAction;
 use App\Domain\ExpenseCategory\Contracts\ExpenseCategoryRepositoryInterface;
-use App\Models\User;
 use App\Presentation\Http\Controllers\Concerns\HasAuthenticatedUser;
 use App\Presentation\Http\Requests\ExpenseCategoryRequest;
 use App\Presentation\Http\Resources\ExpenseCategoryResource;
@@ -22,6 +21,7 @@ use InvalidArgumentException;
 final readonly class ExpenseCategoryController
 {
     use HasAuthenticatedUser;
+
     public function __construct(
         private CreateExpenseCategoryAction        $createAction,
         private UpdateExpenseCategoryAction        $updateAction,
@@ -36,7 +36,10 @@ final readonly class ExpenseCategoryController
 
         try {
             $category = $this->createAction->execute($request->validated(), $user);
-            return response()->json(new ExpenseCategoryResource($category), 201);
+
+            return (new ExpenseCategoryResource($category))
+                ->response()
+                ->setStatusCode(201);
         } catch (AuthorizationException $e) {
             return response()->json(['message' => $e->getMessage()], 403);
         }
@@ -53,7 +56,7 @@ final readonly class ExpenseCategoryController
         return ExpenseCategoryResource::collection($categories);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(int $id): ExpenseCategoryResource|JsonResponse
     {
         $category = $this->repository->findById($id);
 
@@ -61,16 +64,17 @@ final readonly class ExpenseCategoryController
             return response()->json(['message' => 'Категория не найдена'], 404);
         }
 
-        return response()->json(new ExpenseCategoryResource($category), 200);
+        return new ExpenseCategoryResource($category);
     }
 
-    public function update(int $id, ExpenseCategoryRequest $request): JsonResponse
+    public function update(int $id, ExpenseCategoryRequest $request): ExpenseCategoryResource|JsonResponse
     {
         $user = $this->getAuthenticatedUser($request);
 
         try {
             $category = $this->updateAction->execute($id, $request->validated(), $user);
-            return response()->json(new ExpenseCategoryResource($category), 200);
+
+            return new ExpenseCategoryResource($category);
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
         } catch (AuthorizationException $e) {

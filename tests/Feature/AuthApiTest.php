@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Models\User;
@@ -23,7 +25,13 @@ class AuthApiTest extends TestCase
         ]);
 
         $response->assertStatus(201)
-            ->assertJsonStructure(['token', 'user']);
+            ->assertJsonStructure([
+                'data' => [
+                    'token',
+                    'user' => ['id', 'name', 'email'],
+                ],
+            ])
+            ->assertJsonPath('data.user.email', 'ivan@example.com');
 
         $this->assertDatabaseHas('users', [
             'email' => 'ivan@example.com',
@@ -100,7 +108,13 @@ class AuthApiTest extends TestCase
         ]);
 
         $response->assertStatus(200)
-            ->assertJsonStructure(['token']);
+            ->assertJsonStructure([
+                'data' => [
+                    'token',
+                    'user' => ['id', 'name', 'email'],
+                ],
+            ])
+            ->assertJsonPath('data.user.id', $user->id);
     }
 
     public function test_login_fails_with_wrong_password(): void
@@ -138,6 +152,23 @@ class AuthApiTest extends TestCase
             ->assertJsonValidationErrors(['email', 'password']);
     }
 
+    // ========== ME ==========
+
+    public function test_user_can_get_own_profile(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Анна',
+            'email' => 'anna@example.com',
+        ]);
+
+        $response = $this->actingAs($user)->getJson('/api/auth/me');
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.id', $user->id)
+            ->assertJsonPath('data.name', 'Анна')
+            ->assertJsonPath('data.email', 'anna@example.com');
+    }
+
     // ========== LOGOUT ==========
 
     public function test_user_can_logout(): void
@@ -149,10 +180,6 @@ class AuthApiTest extends TestCase
             ->postJson('/api/auth/logout');
 
         $response->assertStatus(200);
-
-        // Проверяем, что токен больше не работает
-        $protectedResponse = $this->withHeader('Authorization', "Bearer {$token}")
-            ->getJson('/api/transactions');
 
         $this->assertDatabaseMissing('personal_access_tokens', [
             'tokenable_id' => $user->id,
