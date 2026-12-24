@@ -25,12 +25,14 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 final readonly class TaskController
 {
     use HasAuthenticatedUser;
+
     public function __construct(
         private CreateTaskAction        $createTaskAction,
         private GetUserTasksAction      $getUserTasksAction,
         private UpdateTaskStatusAction  $updateTaskStatusAction,
         private TaskRepositoryInterface $taskRepository,
-    ) {
+    )
+    {
     }
 
     public function index(Request $request): AnonymousResourceCollection
@@ -63,10 +65,12 @@ final readonly class TaskController
 
         $task = $this->createTaskAction->execute($dto);
 
-        return response()->json(new TaskResource($task), 201);
+        return (new TaskResource($task))
+            ->response()
+            ->setStatusCode(201);
     }
 
-    public function updateStatus(int $id, UpdateTaskStatusRequest $request): JsonResponse
+    public function updateStatus(int $id, UpdateTaskStatusRequest $request): TaskResource
     {
         $user = $this->getAuthenticatedUser($request);
 
@@ -78,7 +82,7 @@ final readonly class TaskController
 
         $task = $this->updateTaskStatusAction->execute($dto);
 
-        return response()->json(new TaskResource($task));
+        return new TaskResource($task);
     }
 
     public function destroy(int $id, Request $request): JsonResponse

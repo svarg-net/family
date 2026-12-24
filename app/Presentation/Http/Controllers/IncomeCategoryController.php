@@ -8,7 +8,6 @@ use App\Application\IncomeCategory\Actions\CreateIncomeCategoryAction;
 use App\Application\IncomeCategory\Actions\DeleteIncomeCategoryAction;
 use App\Application\IncomeCategory\Actions\UpdateIncomeCategoryAction;
 use App\Domain\IncomeCategory\Contracts\IncomeCategoryRepositoryInterface;
-use App\Models\User;
 use App\Presentation\Http\Controllers\Concerns\HasAuthenticatedUser;
 use App\Presentation\Http\Requests\IncomeCategoryRequest;
 use App\Presentation\Http\Resources\IncomeCategoryResource;
@@ -22,6 +21,7 @@ use InvalidArgumentException;
 final readonly class IncomeCategoryController
 {
     use HasAuthenticatedUser;
+
     public function __construct(
         private CreateIncomeCategoryAction        $createAction,
         private UpdateIncomeCategoryAction        $updateAction,
@@ -36,7 +36,10 @@ final readonly class IncomeCategoryController
 
         try {
             $category = $this->createAction->execute($request->validated(), $user);
-            return response()->json(new IncomeCategoryResource($category), 201);
+
+            return (new IncomeCategoryResource($category))
+                ->response()
+                ->setStatusCode(201);
         } catch (AuthorizationException $e) {
             return response()->json(['message' => $e->getMessage()], 403);
         }
@@ -53,7 +56,7 @@ final readonly class IncomeCategoryController
         return IncomeCategoryResource::collection($categories);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(int $id): IncomeCategoryResource|JsonResponse
     {
         $category = $this->repository->findById($id);
 
@@ -61,16 +64,17 @@ final readonly class IncomeCategoryController
             return response()->json(['message' => 'Категория не найдена'], 404);
         }
 
-        return response()->json(new IncomeCategoryResource($category), 200);
+        return new IncomeCategoryResource($category);
     }
 
-    public function update(int $id, IncomeCategoryRequest $request): JsonResponse
+    public function update(int $id, IncomeCategoryRequest $request): IncomeCategoryResource|JsonResponse
     {
         $user = $this->getAuthenticatedUser($request);
 
         try {
             $category = $this->updateAction->execute($id, $request->validated(), $user);
-            return response()->json(new IncomeCategoryResource($category), 200);
+
+            return new IncomeCategoryResource($category);
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
         } catch (AuthorizationException $e) {

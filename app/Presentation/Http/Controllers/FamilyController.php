@@ -26,13 +26,13 @@ use Illuminate\Http\Request;
 final readonly class FamilyController
 {
     use HasAuthenticatedUser;
+
     public function __construct(
         private CreateFamilyAction       $createFamilyAction,
         private UpdateFamilyAction       $updateFamilyAction,
         private JoinFamilyAction         $joinFamilyAction,
         private RemoveFamilyMemberAction $removeFamilyMemberAction
-    )
-    {
+    ) {
     }
 
     public function store(CreateFamilyRequest $request): JsonResponse
@@ -47,10 +47,13 @@ final readonly class FamilyController
         );
 
         $family = $this->createFamilyAction->execute($dto);
-        return response()->json(new FamilyResource($family), 201);
+
+        return (new FamilyResource($family))
+            ->response()
+            ->setStatusCode(201);
     }
 
-    public function update(int $id, UpdateFamilyRequest $request): JsonResponse
+    public function update(int $id, UpdateFamilyRequest $request): FamilyResource|JsonResponse
     {
         $user = $this->getAuthenticatedUser($request);
 
@@ -63,12 +66,13 @@ final readonly class FamilyController
             );
 
             $family = $this->updateFamilyAction->execute($dto, $user->id);
-            return response()->json(new FamilyResource($family));
+
+            return new FamilyResource($family);
         } catch (AuthorizationException $e) {
             return response()->json([
                 'message' => $e->getMessage(),
             ], 403);
-        } catch (ModelNotFoundException $e) {
+        } catch (ModelNotFoundException) {
             return response()->json([
                 'message' => 'Семья не найдена',
             ], 404);
@@ -79,24 +83,26 @@ final readonly class FamilyController
         }
     }
 
-    public function join(JoinFamilyRequest $request): JsonResponse
+    public function join(JoinFamilyRequest $request): FamilyResource|JsonResponse
     {
         $user = $this->getAuthenticatedUser($request);
 
         try {
             $dto = new JoinFamilyData(
-                inviteCode: strtoupper((string)$request->validated('invite_code')),
+                inviteCode: strtoupper((string) $request->validated('invite_code')),
                 user: $user,
             );
 
             $family = $this->joinFamilyAction->execute($dto);
-            return response()->json(new FamilyResource($family));
+
+            return new FamilyResource($family);
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 404);
         } catch (\Throwable $e) {
             return response()->json([
                 'message' => $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine(),
-                'class' => get_class($e),
             ], 500);
         }
     }
@@ -112,7 +118,7 @@ final readonly class FamilyController
         );
 
         return response()->json([
-            'message' => 'Участник успешно удален из семьи'
+            'message' => 'Участник успешно удален из семьи',
         ], 200);
     }
 }

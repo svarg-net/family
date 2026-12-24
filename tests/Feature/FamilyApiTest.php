@@ -20,7 +20,7 @@ class FamilyApiTest extends TestCase
         ]);
 
         $response->assertStatus(201)
-            ->assertJsonPath('name', 'Семья Ивановых');
+            ->assertJsonPath('data.name', 'Семья Ивановых');
 
         $this->assertDatabaseHas('families', [
             'name' => 'Семья Ивановых',
@@ -37,7 +37,7 @@ class FamilyApiTest extends TestCase
     public function test_owner_can_update_family_name(): void
     {
         $user = User::factory()->create();
-        $family = \App\Models\Family::create([
+        $family = Family::create([
             'name' => 'Старое имя',
             'owner_id' => $user->id,
             'invite_code' => 'ABC123',
@@ -49,14 +49,14 @@ class FamilyApiTest extends TestCase
         ]);
 
         $response->assertStatus(200)
-            ->assertJsonPath('name', 'Новое имя семьи');
+            ->assertJsonPath('data.name', 'Новое имя семьи');
     }
 
     public function test_non_owner_cannot_update_family(): void
     {
         $owner = User::factory()->create();
         $member = User::factory()->create();
-        $family = \App\Models\Family::create([
+        $family = Family::create([
             'name' => 'Семья',
             'owner_id' => $owner->id,
             'invite_code' => 'ABC123',
@@ -80,7 +80,7 @@ class FamilyApiTest extends TestCase
     {
         $owner = User::factory()->create();
         $newMember = User::factory()->create();
-        $family = \App\Models\Family::create([
+        $family = Family::create([
             'name' => 'Семья',
             'owner_id' => $owner->id,
             'invite_code' => 'FAMILY2026',
@@ -93,7 +93,6 @@ class FamilyApiTest extends TestCase
 
         $response->assertStatus(200);
 
-        // Проверяем, что пользователь стал членом семьи
         $this->assertDatabaseHas('family_user', [
             'family_id' => $family->id,
             'user_id' => $newMember->id,
@@ -117,7 +116,7 @@ class FamilyApiTest extends TestCase
     {
         $owner = User::factory()->create();
         $member = User::factory()->create();
-        $family = \App\Models\Family::create([
+        $family = Family::create([
             'name' => 'Семья',
             'owner_id' => $owner->id,
             'invite_code' => 'ABC123',
@@ -142,7 +141,7 @@ class FamilyApiTest extends TestCase
         $owner = User::factory()->create();
         $member1 = User::factory()->create();
         $member2 = User::factory()->create();
-        $family = \App\Models\Family::create([
+        $family = Family::create([
             'name' => 'Семья',
             'owner_id' => $owner->id,
             'invite_code' => 'ABC123',
@@ -164,17 +163,15 @@ class FamilyApiTest extends TestCase
     public function test_cannot_remove_owner_from_family(): void
     {
         $owner = User::factory()->create();
-        $family = \App\Models\Family::create([
+        $family = Family::create([
             'name' => 'Семья',
             'owner_id' => $owner->id,
             'invite_code' => 'ABC123',
         ]);
         $family->members()->attach($owner->id, ['role' => 'owner']);
 
-        // Владелец пытается удалить сам себя
         $response = $this->actingAs($owner)->deleteJson("/api/families/{$family->id}/members/{$owner->id}");
 
-        // Должен вернуть ошибку валидации или запрета (400, 403 или 422)
         $this->assertTrue(
             in_array($response->status(), [400, 403, 422]),
             "Ожидался статус 400, 403 или 422, получен: " . $response->status()

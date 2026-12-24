@@ -34,9 +34,9 @@ class TransactionApiTest extends TestCase
         ]);
 
         $response->assertStatus(201)
-            ->assertJsonPath('type', 'expense')
-            ->assertJsonPath('amount', '1500.00')
-            ->assertJsonPath('expense_category.name', 'Еда');
+            ->assertJsonPath('data.type', 'expense')
+            ->assertJsonPath('data.amount', '1500.00')
+            ->assertJsonPath('data.expense_category.name', 'Еда');
 
         $this->assertEquals(8500.00, $account->refresh()->balance->amount());
     }
@@ -79,8 +79,8 @@ class TransactionApiTest extends TestCase
         ]);
 
         $response->assertStatus(201)
-            ->assertJsonPath('type', 'income')
-            ->assertJsonPath('income_category.name', 'Зарплата');
+            ->assertJsonPath('data.type', 'income')
+            ->assertJsonPath('data.income_category.name', 'Зарплата');
 
         $this->assertEquals(100000.00, $account->refresh()->balance->amount());
     }
@@ -105,7 +105,7 @@ class TransactionApiTest extends TestCase
             'transaction_date' => now()->toDateString(),
         ]);
 
-        $response->assertStatus(201)->assertJsonPath('type', 'transfer');
+        $response->assertStatus(201)->assertJsonPath('data.type', 'transfer');
 
         // Проверяем, что балансы обновились у обоих счетов
         $this->assertEquals(7000.00, $source->refresh()->balance->amount());
@@ -161,22 +161,20 @@ class TransactionApiTest extends TestCase
         ]);
         $category = ExpenseCategory::create(['user_id' => $user->id, 'name' => 'Еда']);
 
-        // Создаём транзакцию на 1000
         $transaction = Transaction::create([
             'user_id' => $user->id, 'account_id' => $account->id,
             'expense_category_id' => $category->id, 'type' => 'expense',
             'amount' => 1000, 'currency' => 'RUB', 'title' => 'Старая',
             'transaction_date' => now(),
         ]);
-        $account->update(['balance' => 9000]); // Баланс после создания
+        $account->update(['balance' => 9000]);
 
-        // Обновляем сумму на 2000
         $response = $this->actingAs($user)->putJson("/api/transactions/{$transaction->id}", [
             'amount' => 2000, 'currency' => 'RUB',
         ]);
 
-        $response->assertStatus(200);
-        // Баланс должен уменьшиться ещё на 1000 (разница между старой и новой суммой)
+        $response->assertStatus(200)
+            ->assertJsonPath('data.amount', '2000.00');
         $this->assertEquals(8000.00, $account->refresh()->balance->amount());
     }
 

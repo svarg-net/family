@@ -20,7 +20,7 @@ class ShoppingListApiTest extends TestCase
             'name' => 'Поход в магазин', 'visibility' => 'private',
         ]);
         $listResponse->assertStatus(201);
-        $listId = $listResponse->json('id');
+        $listId = $listResponse->json('data.id');
 
         $itemResponse = $this->actingAs($user)->postJson("/api/shopping-lists/{$listId}/items", [
             'name' => 'Молоко', 'quantity' => 2, 'unit' => 'шт',
@@ -31,8 +31,6 @@ class ShoppingListApiTest extends TestCase
         $historyResponse->assertStatus(200)
             ->assertJsonFragment(['type' => 'item_added', 'label' => 'Товар добавлен']);
     }
-
-    // 🆕 НОВЫЕ ТЕСТЫ:
 
     public function test_can_toggle_item_checked_status(): void
     {
@@ -57,7 +55,6 @@ class ShoppingListApiTest extends TestCase
         $response->assertStatus(200);
         $this->assertTrue($item->refresh()->is_bought);
 
-        // Переключаем обратно
         $this->actingAs($user)->patchJson(
             "/api/shopping-lists/{$list->id}/items/{$item->id}/toggle"
         );
@@ -82,8 +79,9 @@ class ShoppingListApiTest extends TestCase
         );
 
         $response->assertStatus(200)
-            ->assertJsonPath('name', 'Молоко 3.2%')
-            ->assertJsonPath('quantity', 2);
+            ->assertJsonPath('data.name', 'Молоко 3.2%')
+            ->assertJsonPath('data.quantity', 2);
+
     }
 
     public function test_can_delete_shopping_item(): void
@@ -125,7 +123,7 @@ class ShoppingListApiTest extends TestCase
     public function test_can_get_single_shopping_list(): void
     {
         $user = User::factory()->create();
-        $list = \App\Models\ShoppingList::create([
+        $list = ShoppingList::create([
             'user_id' => $user->id,
             'name' => 'Мой список',
             'status' => 'active',
@@ -135,7 +133,7 @@ class ShoppingListApiTest extends TestCase
         $response = $this->actingAs($user)->getJson("/api/shopping-lists/{$list->id}");
 
         $response->assertStatus(200)
-            ->assertJsonPath('name', 'Мой список');
+            ->assertJsonPath('data.name', 'Мой список');
     }
 
     public function test_cannot_get_other_users_private_list(): void
@@ -143,7 +141,7 @@ class ShoppingListApiTest extends TestCase
         $owner = User::factory()->create();
         $intruder = User::factory()->create();
 
-        $list = \App\Models\ShoppingList::create([
+        $list = ShoppingList::create([
             'user_id' => $owner->id,
             'name' => 'Чужой список',
             'status' => 'active',
@@ -163,7 +161,7 @@ class ShoppingListApiTest extends TestCase
     public function test_can_delete_own_shopping_list(): void
     {
         $user = User::factory()->create();
-        $list = \App\Models\ShoppingList::create([
+        $list = ShoppingList::create([
             'user_id' => $user->id,
             'name' => 'Удалить меня',
             'status' => 'active',
@@ -177,7 +175,7 @@ class ShoppingListApiTest extends TestCase
             "Ожидался статус 200, 204 или 404, получен: " . $response->status()
         );
 
-        $this->assertNull(\App\Models\ShoppingList::find($list->id));
+        $this->assertNull(ShoppingList::find($list->id));
     }
 
     public function test_cannot_delete_other_users_shopping_list(): void
@@ -185,7 +183,7 @@ class ShoppingListApiTest extends TestCase
         $owner = User::factory()->create();
         $intruder = User::factory()->create();
 
-        $list = \App\Models\ShoppingList::create([
+        $list = ShoppingList::create([
             'user_id' => $owner->id,
             'name' => 'Чужой список',
             'status' => 'active',
@@ -199,7 +197,7 @@ class ShoppingListApiTest extends TestCase
             "Ожидался статус 403 или 404, получен: " . $response->status()
         );
 
-        $this->assertNotNull(\App\Models\ShoppingList::find($list->id));
+        $this->assertNotNull(ShoppingList::find($list->id));
     }
 
     // ========== HISTORY ==========
@@ -207,14 +205,13 @@ class ShoppingListApiTest extends TestCase
     public function test_can_get_shopping_list_history(): void
     {
         $user = User::factory()->create();
-        $list = \App\Models\ShoppingList::create([
+        $list = ShoppingList::create([
             'user_id' => $user->id,
             'name' => 'Список с историей',
             'status' => 'active',
             'visibility' => 'private',
         ]);
 
-        // Добавляем товар, чтобы создать событие в истории
         $this->actingAs($user)->postJson("/api/shopping-lists/{$list->id}/items", [
             'name' => 'Молоко',
             'quantity' => 1,
@@ -232,7 +229,7 @@ class ShoppingListApiTest extends TestCase
         $owner = User::factory()->create();
         $intruder = User::factory()->create();
 
-        $list = \App\Models\ShoppingList::create([
+        $list = ShoppingList::create([
             'user_id' => $owner->id,
             'name' => 'Чужой список',
             'status' => 'active',

@@ -12,7 +12,6 @@ use App\Application\Transaction\DTOs\UpdateTransactionData;
 use App\Domain\Transaction\Contracts\TransactionRepositoryInterface;
 use App\Domain\Transaction\Enums\TransactionType;
 use App\Domain\Transaction\ValueObjects\Money;
-use App\Models\User;
 use App\Presentation\Http\Controllers\Concerns\HasAuthenticatedUser;
 use App\Presentation\Http\Requests\CreateTransactionRequest;
 use App\Presentation\Http\Requests\UpdateTransactionRequest;
@@ -28,6 +27,7 @@ use InvalidArgumentException;
 final readonly class TransactionController
 {
     use HasAuthenticatedUser;
+
     public function __construct(
         private CreateTransactionAction        $createTransactionAction,
         private TransactionRepositoryInterface $transactionRepository,
@@ -97,7 +97,9 @@ final readonly class TransactionController
             $transaction = $this->createTransactionAction->execute($dto);
             $transaction->load(['account', 'transferToAccount', 'expenseCategory', 'incomeCategory']);
 
-            return response()->json(new TransactionResource($transaction), 201);
+            return (new TransactionResource($transaction))
+                ->response()
+                ->setStatusCode(201);
         } catch (InvalidArgumentException $e) {
             if (str_contains($e->getMessage(), 'Этот чек уже был добавлен')) {
                 return response()->json(['message' => $e->getMessage()], 409);
@@ -125,7 +127,7 @@ final readonly class TransactionController
         }
     }
 
-    public function update(int $id, UpdateTransactionRequest $request): JsonResponse
+    public function update(int $id, UpdateTransactionRequest $request): TransactionResource|JsonResponse
     {
         $user = $this->getAuthenticatedUser($request);
 
@@ -151,7 +153,7 @@ final readonly class TransactionController
             $transaction = $this->updateTransactionAction->execute($id, $dto, $user->id);
             $transaction->load(['account', 'transferToAccount', 'expenseCategory', 'incomeCategory']);
 
-            return response()->json(new TransactionResource($transaction), 200);
+            return new TransactionResource($transaction);
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
         } catch (AuthorizationException $e) {

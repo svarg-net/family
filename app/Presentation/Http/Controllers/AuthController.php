@@ -8,14 +8,16 @@ use App\Models\User;
 use App\Presentation\Http\Controllers\Concerns\HasAuthenticatedUser;
 use App\Presentation\Http\Requests\LoginRequest;
 use App\Presentation\Http\Requests\RegisterRequest;
+use App\Presentation\Http\Resources\UserResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
-final class AuthController
+final readonly class AuthController
 {
     use HasAuthenticatedUser;
+
     /**
      * POST /api/auth/register
      */
@@ -30,12 +32,10 @@ final class AuthController
         $token = $user->createToken('auth-token')->plainTextToken;
 
         return response()->json([
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
+            'data' => [
+                'user' => new UserResource($user),
+                'token' => $token,
             ],
-            'token' => $token,
         ], 201);
     }
 
@@ -55,12 +55,10 @@ final class AuthController
         $token = $user->createToken('auth-token')->plainTextToken;
 
         return response()->json([
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
+            'data' => [
+                'user' => new UserResource($user),
+                'token' => $token,
             ],
-            'token' => $token,
         ], 200);
     }
 
@@ -80,17 +78,10 @@ final class AuthController
     /**
      * GET /api/auth/me
      */
-    public function me(Request $request): JsonResponse
+    public function me(Request $request): UserResource
     {
         $user = $this->getAuthenticatedUser($request);
-        return response()->json([
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'email_verified_at' => $user->email_verified_at,
-                'created_at' => $user->created_at,
-            ],
-        ], 200);
+
+        return new UserResource($user);
     }
 }

@@ -9,7 +9,6 @@ use App\Application\Account\Actions\DeleteAccountAction;
 use App\Application\Account\Actions\UpdateAccountAction;
 use App\Domain\Account\Contracts\AccountRepositoryInterface;
 use App\Domain\Transaction\Contracts\TransactionRepositoryInterface;
-use App\Models\User;
 use App\Presentation\Http\Controllers\Concerns\HasAuthenticatedUser;
 use App\Presentation\Http\Requests\CreateAccountRequest;
 use App\Presentation\Http\Requests\UpdateAccountRequest;
@@ -33,8 +32,7 @@ final readonly class AccountController
         private UpdateAccountAction            $updateAccountAction,
         private CreateAccountAction            $createAccountAction,
         private TransactionRepositoryInterface $transactionRepository,
-    )
-    {
+    ) {
     }
 
     /**
@@ -47,7 +45,7 @@ final readonly class AccountController
 
         $accounts = $this->accountRepository->getForUser(
             userId: $user->id,
-            familyId: $request->query('family_id') ? (int)$request->query('family_id') : null
+            familyId: $request->query('family_id') ? (int) $request->query('family_id') : null
         );
 
         return AccountResource::collection($accounts);
@@ -90,7 +88,7 @@ final readonly class AccountController
         }
     }
 
-    public function update(int $id, UpdateAccountRequest $request): JsonResponse
+    public function update(int $id, UpdateAccountRequest $request): AccountResource|JsonResponse
     {
         $user = $this->getAuthenticatedUser($request);
 
@@ -101,7 +99,7 @@ final readonly class AccountController
                 $user->id
             );
 
-            return response()->json(new AccountResource($account), 200);
+            return new AccountResource($account);
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
         } catch (AuthorizationException $e) {
@@ -127,7 +125,9 @@ final readonly class AccountController
             'category_id' => $request->validated('category_id'),
         ]);
 
-        return response()->json(new AccountResource($account), 201);
+        return (new AccountResource($account))
+            ->response()
+            ->setStatusCode(201);
     }
 
     public function transactions(int $id, Request $request): AnonymousResourceCollection
@@ -144,7 +144,7 @@ final readonly class AccountController
         }
 
         $type = $request->query('type');
-        $perPage = max(1, min((int)$request->query('per_page', 20), 100));
+        $perPage = max(1, min((int) $request->query('per_page', 20), 100));
 
         $validTypes = ['income', 'expense', 'transfer', null];
         if (!in_array($type, $validTypes, true)) {
@@ -154,7 +154,7 @@ final readonly class AccountController
         $transactions = $this->transactionRepository->getByAccount($account->id, $type ?? 'all');
 
         $paginated = $transactions->forPage(
-            (int)$request->query('page', 1),
+            (int) $request->query('page', 1),
             $perPage
         );
 

@@ -11,6 +11,7 @@ use App\Application\Shopping\Actions\ToggleItemCheckedAction;
 use App\Application\Shopping\Actions\UpdateShoppingItemAction;
 use App\Domain\Shopping\Contracts\ShoppingItemRepositoryInterface;
 use App\Domain\Shopping\Contracts\ShoppingListRepositoryInterface;
+use App\Models\ShoppingListEvent;
 use App\Presentation\Http\Controllers\Concerns\HasAuthenticatedUser;
 use App\Presentation\Http\Requests\AddShoppingItemRequest;
 use App\Presentation\Http\Requests\CreateShoppingListRequest;
@@ -37,8 +38,7 @@ final readonly class ShoppingListController
         private DeleteShoppingListAction        $deleteListAction,
         private ShoppingListRepositoryInterface $listRepository,
         private ShoppingItemRepositoryInterface $itemRepository,
-    )
-    {
+    ) {
     }
 
     /**
@@ -57,7 +57,9 @@ final readonly class ShoppingListController
             'family_id' => $request->validated('family_id'),
         ]);
 
-        return response()->json(new ShoppingListResource($list), 201);
+        return (new ShoppingListResource($list))
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**
@@ -86,7 +88,7 @@ final readonly class ShoppingListController
     /**
      * GET /api/shopping-lists/{id}
      */
-    public function show(int $id, Request $request): JsonResponse
+    public function show(int $id, Request $request): ShoppingListResource|JsonResponse
     {
         $user = $this->getAuthenticatedUser($request);
         $list = $this->listRepository->findById($id);
@@ -101,7 +103,7 @@ final readonly class ShoppingListController
 
         $list->load(['items', 'user', 'family']);
 
-        return response()->json(new ShoppingListResource($list), 200);
+        return new ShoppingListResource($list);
     }
 
     /**
@@ -114,7 +116,9 @@ final readonly class ShoppingListController
         try {
             $item = $this->addItemAction->execute($id, $request->validated(), $user);
 
-            return response()->json(new ShoppingItemResource($item), 201);
+            return (new ShoppingItemResource($item))
+                ->response()
+                ->setStatusCode(201);
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
         } catch (AuthorizationException $e) {
@@ -127,14 +131,14 @@ final readonly class ShoppingListController
     /**
      * PATCH /api/shopping-lists/{listId}/items/{itemId}/toggle
      */
-    public function toggleItem(int $listId, int $itemId, Request $request): JsonResponse
+    public function toggleItem(int $listId, int $itemId, Request $request): ShoppingItemResource|JsonResponse
     {
         $user = $this->getAuthenticatedUser($request);
 
         try {
             $item = $this->toggleItemAction->execute($itemId, $user);
 
-            return response()->json(new ShoppingItemResource($item), 200);
+            return new ShoppingItemResource($item);
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
         } catch (AuthorizationException $e) {
@@ -166,14 +170,14 @@ final readonly class ShoppingListController
     /**
      * PUT /api/shopping-lists/{listId}/items/{itemId}
      */
-    public function updateItem(int $listId, int $itemId, UpdateShoppingItemRequest $request): JsonResponse
+    public function updateItem(int $listId, int $itemId, UpdateShoppingItemRequest $request): ShoppingItemResource|JsonResponse
     {
         $user = $this->getAuthenticatedUser($request);
 
         try {
             $item = $this->updateItemAction->execute($itemId, $request->validated(), $user);
 
-            return response()->json(new ShoppingItemResource($item), 200);
+            return new ShoppingItemResource($item);
         } catch (ModelNotFoundException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
         } catch (AuthorizationException $e) {
@@ -217,7 +221,7 @@ final readonly class ShoppingListController
             abort(403, 'Доступ запрещён');
         }
 
-        $events = \App\Models\ShoppingListEvent::where('shopping_list_id', $list->id)
+        $events = ShoppingListEvent::where('shopping_list_id', $list->id)
             ->with('user')
             ->latest()
             ->get();
