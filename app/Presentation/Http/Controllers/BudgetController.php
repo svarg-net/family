@@ -6,6 +6,7 @@ namespace App\Presentation\Http\Controllers;
 
 use App\Application\Budget\Actions\GetBudgetStatusAction;
 use App\Models\User;
+use App\Presentation\Http\Resources\BudgetStatusResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -14,7 +15,9 @@ final readonly class BudgetController
 {
     public function __construct(
         private GetBudgetStatusAction $getStatusAction
-    ) {}
+    )
+    {
+    }
 
     /**
      * GET /api/budgets/status?month=12&year=2026
@@ -29,8 +32,8 @@ final readonly class BudgetController
 
         $currentDate = Carbon::now();
 
-        $month = (int) $request->query('month', (string) $currentDate->month);
-        $year = (int) $request->query('year', (string) $currentDate->year);
+        $month = (int)$request->query('month', (string)$currentDate->month);
+        $year = (int)$request->query('year', (string)$currentDate->year);
 
         if ($month < 1 || $month > 12 || $year < 2000 || $year > 2100) {
             return response()->json(['message' => 'Некорректный месяц или год'], 400);
@@ -41,7 +44,7 @@ final readonly class BudgetController
         return response()->json([
             'month' => $month,
             'year' => $year,
-            'data' => $status,
+            'data' => BudgetStatusResource::collection($status),
         ], 200);
     }
 }
