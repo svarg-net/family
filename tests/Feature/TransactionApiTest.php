@@ -26,7 +26,7 @@ class TransactionApiTest extends TestCase
             'user_id' => $user->id, 'name' => 'Еда', 'monthly_budget' => 5000,
         ]);
 
-        $response = $this->actingAs($user)->postJson('/api/transactions', [
+        $response = $this->actingAs($user)->postJson('/api/v1/transactions', [
             'title' => 'Обед', 'amount' => 1500.00, 'currency' => 'RUB',
             'type' => 'expense', 'account_id' => $account->id,
             'expense_category_id' => $category->id,
@@ -50,7 +50,7 @@ class TransactionApiTest extends TestCase
         ]);
         $incomeCategory = IncomeCategory::create(['user_id' => $user->id, 'name' => 'Зарплата']);
 
-        $response = $this->actingAs($user)->postJson('/api/transactions', [
+        $response = $this->actingAs($user)->postJson('/api/v1/transactions', [
             'title' => 'Ошибка', 'amount' => 100, 'currency' => 'RUB',
             'type' => 'expense', 'account_id' => $account->id,
             'income_category_id' => $incomeCategory->id,
@@ -71,7 +71,7 @@ class TransactionApiTest extends TestCase
         ]);
         $category = IncomeCategory::create(['user_id' => $user->id, 'name' => 'Зарплата']);
 
-        $response = $this->actingAs($user)->postJson('/api/transactions', [
+        $response = $this->actingAs($user)->postJson('/api/v1/transactions', [
             'title' => 'Зарплата за декабрь', 'amount' => 100000.00, 'currency' => 'RUB',
             'type' => 'income', 'account_id' => $account->id,
             'income_category_id' => $category->id,
@@ -97,7 +97,7 @@ class TransactionApiTest extends TestCase
             'balance' => 5000, 'currency' => 'RUB',
         ]);
 
-        $response = $this->actingAs($user)->postJson('/api/transactions', [
+        $response = $this->actingAs($user)->postJson('/api/v1/transactions', [
             'title' => 'Перевод в копилку', 'amount' => 3000, 'currency' => 'RUB',
             'type' => 'transfer',
             'account_id' => $source->id,
@@ -120,7 +120,7 @@ class TransactionApiTest extends TestCase
             'balance' => 10000, 'currency' => 'RUB',
         ]);
 
-        $response = $this->actingAs($user)->postJson('/api/transactions', [
+        $response = $this->actingAs($user)->postJson('/api/v1/transactions', [
             'title' => 'Ошибка', 'amount' => 100, 'currency' => 'RUB',
             'type' => 'transfer',
             'account_id' => $account->id,
@@ -142,7 +142,7 @@ class TransactionApiTest extends TestCase
         ]);
         $category = ExpenseCategory::create(['user_id' => $user->id, 'name' => 'Еда']);
 
-        $response = $this->actingAs($user)->postJson('/api/transactions', [
+        $response = $this->actingAs($user)->postJson('/api/v1/transactions', [
             'title' => 'Слишком дорого', 'amount' => 1000, 'currency' => 'RUB',
             'type' => 'expense', 'account_id' => $account->id,
             'expense_category_id' => $category->id,
@@ -169,7 +169,7 @@ class TransactionApiTest extends TestCase
         ]);
         $account->update(['balance' => 9000]);
 
-        $response = $this->actingAs($user)->putJson("/api/transactions/{$transaction->id}", [
+        $response = $this->actingAs($user)->putJson("/api/v1/transactions/{$transaction->id}", [
             'amount' => 2000, 'currency' => 'RUB',
         ]);
 
@@ -195,7 +195,7 @@ class TransactionApiTest extends TestCase
         ]);
         $account->update(['balance' => 7000]);
 
-        $response = $this->actingAs($user)->deleteJson("/api/transactions/{$transaction->id}");
+        $response = $this->actingAs($user)->deleteJson("/api/v1/transactions/{$transaction->id}");
 
         $response->assertStatus(200);
         // Баланс должен вернуться к 10000
@@ -222,12 +222,12 @@ class TransactionApiTest extends TestCase
         ];
 
         // 1. Первый запрос создаёт транзакцию
-        $response1 = $this->actingAs($user)->postJson('/api/transactions', $payload);
+        $response1 = $this->actingAs($user)->postJson('/api/v1/transactions', $payload);
         $response1->assertStatus(201);
         $this->assertEquals(8500.00, $account->refresh()->balance->amount());
 
         // 2. Второй запрос с тем же ключом НЕ создаёт новую транзакцию и НЕ списывает деньги снова
-        $response2 = $this->actingAs($user)->postJson('/api/transactions', $payload);
+        $response2 = $this->actingAs($user)->postJson('/api/v1/transactions', $payload);
         $response2->assertStatus(201); // Или 200, в зависимости от реализации возврата существующей
 
         // Баланс должен остаться 8500, а не 7000
@@ -254,10 +254,10 @@ class TransactionApiTest extends TestCase
         ];
 
         // 1. Первый чек проходит успешно
-        $this->actingAs($user)->postJson('/api/transactions', $payload)->assertStatus(201);
+        $this->actingAs($user)->postJson('/api/v1/transactions', $payload)->assertStatus(201);
 
         // 2. Второй чек с тем же отпечатком должен вернуть 409 Conflict
-        $response = $this->actingAs($user)->postJson('/api/transactions', $payload);
+        $response = $this->actingAs($user)->postJson('/api/v1/transactions', $payload);
 
         $response->assertStatus(409)
             ->assertJsonPath('message', 'Этот чек уже был добавлен в бюджет ранее.');
@@ -285,7 +285,7 @@ class TransactionApiTest extends TestCase
             'transaction_date' => now(),
         ]);
 
-        $response = $this->actingAs($user)->getJson("/api/transactions/{$transaction->id}");
+        $response = $this->actingAs($user)->getJson("/api/v1/transactions/{$transaction->id}");
 
         $response->assertStatus(200)
             ->assertJsonFragment(['title' => 'Обед']);
@@ -312,7 +312,7 @@ class TransactionApiTest extends TestCase
             'transaction_date' => now(),
         ]);
 
-        $response = $this->actingAs($intruder)->getJson("/api/transactions/{$transaction->id}");
+        $response = $this->actingAs($intruder)->getJson("/api/v1/transactions/{$transaction->id}");
 
         $this->assertTrue(
             in_array($response->status(), [403, 404]),
@@ -343,7 +343,7 @@ class TransactionApiTest extends TestCase
             'transaction_date' => now(),
         ]);
 
-        $response = $this->actingAs($intruder)->putJson("/api/transactions/{$transaction->id}", [
+        $response = $this->actingAs($intruder)->putJson("/api/v1/transactions/{$transaction->id}", [
             'title' => 'Попытка изменения',
             'amount' => 1000,
             'currency' => 'RUB',
@@ -386,7 +386,7 @@ class TransactionApiTest extends TestCase
             'transaction_date' => now(),
         ]);
 
-        $response = $this->actingAs($intruder)->deleteJson("/api/transactions/{$transaction->id}");
+        $response = $this->actingAs($intruder)->deleteJson("/api/v1/transactions/{$transaction->id}");
 
         $this->assertTrue(
             in_array($response->status(), [403, 404]),

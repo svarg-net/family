@@ -17,7 +17,7 @@ class AuthApiTest extends TestCase
 
     public function test_user_can_register(): void
     {
-        $response = $this->postJson('/api/auth/register', [
+        $response = $this->postJson('/api/v1/auth/register', [
             'name' => 'Иван Иванов',
             'email' => 'ivan@example.com',
             'password' => 'password123',
@@ -41,7 +41,7 @@ class AuthApiTest extends TestCase
 
     public function test_register_requires_valid_email(): void
     {
-        $response = $this->postJson('/api/auth/register', [
+        $response = $this->postJson('/api/v1/auth/register', [
             'name' => 'Тест',
             'email' => 'not-an-email',
             'password' => 'password123',
@@ -56,7 +56,7 @@ class AuthApiTest extends TestCase
     {
         User::factory()->create(['email' => 'existing@example.com']);
 
-        $response = $this->postJson('/api/auth/register', [
+        $response = $this->postJson('/api/v1/auth/register', [
             'name' => 'Тест',
             'email' => 'existing@example.com',
             'password' => 'password123',
@@ -69,7 +69,7 @@ class AuthApiTest extends TestCase
 
     public function test_register_requires_password_confirmation_match(): void
     {
-        $response = $this->postJson('/api/auth/register', [
+        $response = $this->postJson('/api/v1/auth/register', [
             'name' => 'Тест',
             'email' => 'test@example.com',
             'password' => 'password123',
@@ -82,7 +82,7 @@ class AuthApiTest extends TestCase
 
     public function test_register_requires_minimum_password_length(): void
     {
-        $response = $this->postJson('/api/auth/register', [
+        $response = $this->postJson('/api/v1/auth/register', [
             'name' => 'Тест',
             'email' => 'test@example.com',
             'password' => 'short',
@@ -102,7 +102,7 @@ class AuthApiTest extends TestCase
             'password' => Hash::make('correct_password'),
         ]);
 
-        $response = $this->postJson('/api/auth/login', [
+        $response = $this->postJson('/api/v1/auth/login', [
             'email' => 'user@example.com',
             'password' => 'correct_password',
         ]);
@@ -124,7 +124,7 @@ class AuthApiTest extends TestCase
             'password' => Hash::make('correct_password'),
         ]);
 
-        $response = $this->postJson('/api/auth/login', [
+        $response = $this->postJson('/api/v1/auth/login', [
             'email' => 'user@example.com',
             'password' => 'wrong_password',
         ]);
@@ -135,7 +135,7 @@ class AuthApiTest extends TestCase
 
     public function test_login_fails_with_nonexistent_email(): void
     {
-        $response = $this->postJson('/api/auth/login', [
+        $response = $this->postJson('/api/v1/auth/login', [
             'email' => 'ghost@example.com',
             'password' => 'password123',
         ]);
@@ -146,7 +146,7 @@ class AuthApiTest extends TestCase
 
     public function test_login_requires_email_and_password(): void
     {
-        $response = $this->postJson('/api/auth/login', []);
+        $response = $this->postJson('/api/v1/auth/login', []);
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['email', 'password']);
@@ -161,7 +161,7 @@ class AuthApiTest extends TestCase
             'email' => 'anna@example.com',
         ]);
 
-        $response = $this->actingAs($user)->getJson('/api/auth/me');
+        $response = $this->actingAs($user)->getJson('/api/v1/auth/me');
 
         $response->assertStatus(200)
             ->assertJsonPath('data.id', $user->id)
@@ -177,7 +177,7 @@ class AuthApiTest extends TestCase
         $token = $user->createToken('test-token')->plainTextToken;
 
         $response = $this->withHeader('Authorization', "Bearer {$token}")
-            ->postJson('/api/auth/logout');
+            ->postJson('/api/v1/auth/logout');
 
         $response->assertStatus(200);
 
@@ -191,7 +191,7 @@ class AuthApiTest extends TestCase
 
     public function test_protected_route_requires_authentication(): void
     {
-        $response = $this->getJson('/api/transactions');
+        $response = $this->getJson('/api/v1/transactions');
 
         $response->assertStatus(401);
     }
@@ -199,7 +199,7 @@ class AuthApiTest extends TestCase
     public function test_protected_route_rejects_invalid_token(): void
     {
         $response = $this->withHeader('Authorization', 'Bearer invalid-token-12345')
-            ->getJson('/api/transactions');
+            ->getJson('/api/v1/transactions');
 
         $response->assertStatus(401);
     }
@@ -208,7 +208,7 @@ class AuthApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->getJson('/api/transactions');
+        $response = $this->actingAs($user)->getJson('/api/v1/transactions');
 
         $response->assertStatus(200);
     }

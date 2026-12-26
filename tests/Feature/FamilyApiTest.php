@@ -15,7 +15,7 @@ class FamilyApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->postJson('/api/families', [
+        $response = $this->actingAs($user)->postJson('/api/v1/families', [
             'name' => 'Семья Ивановых',
         ]);
 
@@ -44,7 +44,7 @@ class FamilyApiTest extends TestCase
         ]);
         $family->members()->attach($user->id, ['role' => 'owner']);
 
-        $response = $this->actingAs($user)->putJson("/api/families/{$family->id}", [
+        $response = $this->actingAs($user)->putJson("/api/v1/families/{$family->id}", [
             'name' => 'Новое имя семьи',
         ]);
 
@@ -64,7 +64,7 @@ class FamilyApiTest extends TestCase
         $family->members()->attach($owner->id, ['role' => 'owner']);
         $family->members()->attach($member->id, ['role' => 'member']);
 
-        $response = $this->actingAs($member)->putJson("/api/families/{$family->id}", [
+        $response = $this->actingAs($member)->putJson("/api/v1/families/{$family->id}", [
             'name' => 'Попытка изменения',
         ]);
 
@@ -87,7 +87,7 @@ class FamilyApiTest extends TestCase
         ]);
         $family->members()->attach($owner->id, ['role' => 'owner']);
 
-        $response = $this->actingAs($newMember)->postJson('/api/families/join', [
+        $response = $this->actingAs($newMember)->postJson('/api/v1/families/join', [
             'invite_code' => 'FAMILY2026',
         ]);
 
@@ -103,7 +103,7 @@ class FamilyApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->postJson('/api/families/join', [
+        $response = $this->actingAs($user)->postJson('/api/v1/families/join', [
             'invite_code' => 'WRONG_CODE',
         ]);
 
@@ -125,7 +125,7 @@ class FamilyApiTest extends TestCase
         $family->members()->attach($member->id, ['role' => 'member']);
 
         $response = $this->actingAs($owner)->deleteJson(
-            "/api/families/{$family->id}/members/{$member->id}"
+            "/api/v1/families/{$family->id}/members/{$member->id}"
         );
 
         $response->assertStatus(200);
@@ -151,7 +151,7 @@ class FamilyApiTest extends TestCase
         $family->members()->attach($member2->id, ['role' => 'member']);
 
         $response = $this->actingAs($member1)->deleteJson(
-            "/api/families/{$family->id}/members/{$member2->id}"
+            "/api/v1/families/{$family->id}/members/{$member2->id}"
         );
 
         $this->assertTrue(
@@ -170,7 +170,7 @@ class FamilyApiTest extends TestCase
         ]);
         $family->members()->attach($owner->id, ['role' => 'owner']);
 
-        $response = $this->actingAs($owner)->deleteJson("/api/families/{$family->id}/members/{$owner->id}");
+        $response = $this->actingAs($owner)->deleteJson("/api/v1/families/{$family->id}/members/{$owner->id}");
 
         $this->assertTrue(
             in_array($response->status(), [400, 403, 422]),

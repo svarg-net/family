@@ -23,7 +23,7 @@ class CategoryApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->postJson('/api/expense-categories', [
+        $response = $this->actingAs($user)->postJson('/api/v1/expense-categories', [
             'name' => 'Транспорт',
             'icon' => '🚗',
             'color' => '#3B82F6',
@@ -66,7 +66,7 @@ class CategoryApiTest extends TestCase
             'transaction_date' => now(),
         ]);
 
-        $response = $this->actingAs($user)->deleteJson("/api/expense-categories/{$category->id}");
+        $response = $this->actingAs($user)->deleteJson("/api/v1/expense-categories/{$category->id}");
 
         $response->assertStatus(400)
             ->assertJsonPath('message', 'Нельзя удалить категорию, которая используется в транзакциях.');
@@ -78,7 +78,7 @@ class CategoryApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->postJson('/api/income-categories', [
+        $response = $this->actingAs($user)->postJson('/api/v1/income-categories', [
             'name' => 'Зарплата',
             'icon' => '💰',
             'color' => '#10B981',
@@ -101,7 +101,7 @@ class CategoryApiTest extends TestCase
             'color' => '#10B981',
         ]);
 
-        $response = $this->actingAs($user)->putJson("/api/income-categories/{$category->id}", [
+        $response = $this->actingAs($user)->putJson("/api/v1/income-categories/{$category->id}", [
             'name' => 'Новое название',
             'icon' => '💵',
         ]);
@@ -134,7 +134,7 @@ class CategoryApiTest extends TestCase
             'transaction_date' => now(),
         ]);
 
-        $response = $this->actingAs($user)->deleteJson("/api/income-categories/{$category->id}");
+        $response = $this->actingAs($user)->deleteJson("/api/v1/income-categories/{$category->id}");
 
         $response->assertStatus(400)
             ->assertJsonPath('message', 'Нельзя удалить категорию, которая используется в транзакциях.');
@@ -146,7 +146,7 @@ class CategoryApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->postJson('/api/shopping-categories', [
+        $response = $this->actingAs($user)->postJson('/api/v1/shopping-categories', [
             'name' => 'Бытовая химия',
             'icon' => '🧴',
             'color' => '#8B5CF6',
@@ -169,7 +169,7 @@ class CategoryApiTest extends TestCase
             'color' => '#8B5CF6',
         ]);
 
-        $response = $this->actingAs($user)->putJson("/api/shopping-categories/{$category->id}", [
+        $response = $this->actingAs($user)->putJson("/api/v1/shopping-categories/{$category->id}", [
             'name' => 'Новое название',
         ]);
 
@@ -196,7 +196,7 @@ class CategoryApiTest extends TestCase
             'is_bought' => false,
         ]);
 
-        $response = $this->actingAs($user)->deleteJson("/api/shopping-categories/{$category->id}");
+        $response = $this->actingAs($user)->deleteJson("/api/v1/shopping-categories/{$category->id}");
 
         $response->assertStatus(400)
             ->assertJsonPath('message', 'Нельзя удалить категорию, которая используется в списках покупок.');
@@ -208,7 +208,7 @@ class CategoryApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->postJson('/api/task-categories', [
+        $response = $this->actingAs($user)->postJson('/api/v1/task-categories', [
             'name' => 'Срочное',
             'color' => '#3B82F6',
         ]);
@@ -228,7 +228,7 @@ class CategoryApiTest extends TestCase
             'color' => '#3B82F6',
         ]);
 
-        $response = $this->actingAs($user)->putJson("/api/task-categories/{$category->id}", [
+        $response = $this->actingAs($user)->putJson("/api/v1/task-categories/{$category->id}", [
             'name' => 'Новое название',
             'color' => '#EF4444',
         ]);
@@ -256,7 +256,7 @@ class CategoryApiTest extends TestCase
             'due_date' => now()->addDay(),
         ]);
 
-        $response = $this->actingAs($user)->deleteJson("/api/task-categories/{$category->id}");
+        $response = $this->actingAs($user)->deleteJson("/api/v1/task-categories/{$category->id}");
 
         $response->assertStatus(400)
             ->assertJsonPath('message', 'Нельзя удалить категорию, которая используется в задачах.');
@@ -274,7 +274,7 @@ class CategoryApiTest extends TestCase
             'color' => '#EF4444',
         ]);
 
-        $response = $this->actingAs($user)->putJson("/api/expense-categories/{$category->id}", [
+        $response = $this->actingAs($user)->putJson("/api/v1/expense-categories/{$category->id}", [
             'name' => 'Новое название',
             'icon' => '🍔',
             'color' => '#F59E0B',
@@ -299,7 +299,7 @@ class CategoryApiTest extends TestCase
             'color' => '#EF4444',
         ]);
 
-        $response = $this->actingAs($intruder)->putJson("/api/expense-categories/{$category->id}", [
+        $response = $this->actingAs($intruder)->putJson("/api/v1/expense-categories/{$category->id}", [
             'name' => 'Попытка изменения',
         ]);
 
@@ -319,7 +319,7 @@ class CategoryApiTest extends TestCase
             'color' => '#EF4444',
         ]);
 
-        $response = $this->actingAs($user)->deleteJson("/api/expense-categories/{$category->id}");
+        $response = $this->actingAs($user)->deleteJson("/api/v1/expense-categories/{$category->id}");
 
         $this->assertTrue(
             in_array($response->status(), [200, 204, 404]),
@@ -341,7 +341,7 @@ class CategoryApiTest extends TestCase
             'color' => '#EF4444',
         ]);
 
-        $response = $this->actingAs($intruder)->deleteJson("/api/expense-categories/{$category->id}");
+        $response = $this->actingAs($intruder)->deleteJson("/api/v1/expense-categories/{$category->id}");
 
         $this->assertTrue(
             in_array($response->status(), [403, 404]),
@@ -361,7 +361,7 @@ class CategoryApiTest extends TestCase
             'user_id' => $owner->id, 'name' => 'Чужая', 'icon' => '💰', 'color' => '#10B981',
         ]);
 
-        $response = $this->actingAs($intruder)->putJson("/api/income-categories/{$category->id}", [
+        $response = $this->actingAs($intruder)->putJson("/api/v1/income-categories/{$category->id}", [
             'name' => 'Попытка изменения',
         ]);
 
@@ -376,7 +376,7 @@ class CategoryApiTest extends TestCase
             'user_id' => $owner->id, 'name' => 'Чужая', 'icon' => '💰', 'color' => '#10B981',
         ]);
 
-        $response = $this->actingAs($intruder)->deleteJson("/api/income-categories/{$category->id}");
+        $response = $this->actingAs($intruder)->deleteJson("/api/v1/income-categories/{$category->id}");
 
         $this->assertTrue(in_array($response->status(), [403, 404]));
         $this->assertNotNull(IncomeCategory::find($category->id));
@@ -392,7 +392,7 @@ class CategoryApiTest extends TestCase
             'user_id' => $owner->id, 'name' => 'Чужая', 'icon' => '🛒', 'color' => '#8B5CF6',
         ]);
 
-        $response = $this->actingAs($intruder)->putJson("/api/shopping-categories/{$category->id}", [
+        $response = $this->actingAs($intruder)->putJson("/api/v1/shopping-categories/{$category->id}", [
             'name' => 'Попытка изменения',
         ]);
 
@@ -407,7 +407,7 @@ class CategoryApiTest extends TestCase
             'user_id' => $owner->id, 'name' => 'Чужая', 'icon' => '🛒', 'color' => '#8B5CF6',
         ]);
 
-        $response = $this->actingAs($intruder)->deleteJson("/api/shopping-categories/{$category->id}");
+        $response = $this->actingAs($intruder)->deleteJson("/api/v1/shopping-categories/{$category->id}");
 
         $this->assertTrue(in_array($response->status(), [403, 404]));
         $this->assertNotNull(ShoppingCategory::find($category->id));
@@ -423,7 +423,7 @@ class CategoryApiTest extends TestCase
             'user_id' => $owner->id, 'name' => 'Чужая', 'color' => '#3B82F6',
         ]);
 
-        $response = $this->actingAs($intruder)->putJson("/api/task-categories/{$category->id}", [
+        $response = $this->actingAs($intruder)->putJson("/api/v1/task-categories/{$category->id}", [
             'name' => 'Попытка изменения',
         ]);
 
@@ -438,7 +438,7 @@ class CategoryApiTest extends TestCase
             'user_id' => $owner->id, 'name' => 'Чужая', 'color' => '#3B82F6',
         ]);
 
-        $response = $this->actingAs($intruder)->deleteJson("/api/task-categories/{$category->id}");
+        $response = $this->actingAs($intruder)->deleteJson("/api/v1/task-categories/{$category->id}");
 
         $this->assertTrue(in_array($response->status(), [403, 404]));
         $this->assertNotNull(TaskCategory::find($category->id));
