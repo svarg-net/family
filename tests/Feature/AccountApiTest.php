@@ -17,7 +17,7 @@ class AccountApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->postJson('/api/accounts', [
+        $response = $this->actingAs($user)->postJson('/api/v1/accounts', [
             'name' => 'Тинькофф Black',
             'type' => 'bank',
             'balance' => 15000.50,
@@ -40,7 +40,7 @@ class AccountApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->postJson('/api/accounts', [
+        $response = $this->actingAs($user)->postJson('/api/v1/accounts', [
             'name' => 'Кредитка с долгом',
             'type' => 'credit', // Для кредитного счета отрицательный баланс логичен
             'balance' => -5000,
@@ -83,7 +83,7 @@ class AccountApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($user)->getJson('/api/accounts');
+        $response = $this->actingAs($user)->getJson('/api/v1/accounts');
 
         $response->assertStatus(200)
             ->assertJsonCount(1, 'data')
@@ -102,7 +102,7 @@ class AccountApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($user)->getJson("/api/accounts/{$account->id}");
+        $response = $this->actingAs($user)->getJson("/api/v1/accounts/{$account->id}");
 
         $response->assertStatus(200)
             ->assertJsonPath('data.id', $account->id)
@@ -123,7 +123,7 @@ class AccountApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($user)->putJson("/api/accounts/{$account->id}", [
+        $response = $this->actingAs($user)->putJson("/api/v1/accounts/{$account->id}", [
             'name' => 'Новое название',
             'type' => 'bank',
             'balance' => 10000,
@@ -149,7 +149,7 @@ class AccountApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($intruder)->putJson("/api/accounts/{$account->id}", [
+        $response = $this->actingAs($intruder)->putJson("/api/v1/accounts/{$account->id}", [
             'name' => 'Попытка изменения',
             'type' => 'bank',
             'balance' => 10000,
@@ -177,7 +177,7 @@ class AccountApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($user)->deleteJson("/api/accounts/{$account->id}");
+        $response = $this->actingAs($user)->deleteJson("/api/v1/accounts/{$account->id}");
 
         $this->assertTrue(
             in_array($response->status(), [200, 204, 404]),
@@ -201,7 +201,7 @@ class AccountApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($intruder)->deleteJson("/api/accounts/{$account->id}");
+        $response = $this->actingAs($intruder)->deleteJson("/api/v1/accounts/{$account->id}");
 
         $this->assertTrue(
             in_array($response->status(), [403, 404]),

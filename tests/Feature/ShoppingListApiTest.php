@@ -16,18 +16,18 @@ class ShoppingListApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $listResponse = $this->actingAs($user)->postJson('/api/shopping-lists', [
+        $listResponse = $this->actingAs($user)->postJson('/api/v1/shopping-lists', [
             'name' => 'Поход в магазин', 'visibility' => 'private',
         ]);
         $listResponse->assertStatus(201);
         $listId = $listResponse->json('data.id');
 
-        $itemResponse = $this->actingAs($user)->postJson("/api/shopping-lists/{$listId}/items", [
+        $itemResponse = $this->actingAs($user)->postJson("/api/v1/shopping-lists/{$listId}/items", [
             'name' => 'Молоко', 'quantity' => 2, 'unit' => 'шт',
         ]);
         $itemResponse->assertStatus(201);
 
-        $historyResponse = $this->actingAs($user)->getJson("/api/shopping-lists/{$listId}/history");
+        $historyResponse = $this->actingAs($user)->getJson("/api/v1/shopping-lists/{$listId}/history");
         $historyResponse->assertStatus(200)
             ->assertJsonFragment(['type' => 'item_added', 'label' => 'Товар добавлен']);
     }
@@ -49,14 +49,14 @@ class ShoppingListApiTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)->patchJson(
-            "/api/shopping-lists/{$list->id}/items/{$item->id}/toggle"
+            "/api/v1/shopping-lists/{$list->id}/items/{$item->id}/toggle"
         );
 
         $response->assertStatus(200);
         $this->assertTrue($item->refresh()->is_bought);
 
         $this->actingAs($user)->patchJson(
-            "/api/shopping-lists/{$list->id}/items/{$item->id}/toggle"
+            "/api/v1/shopping-lists/{$list->id}/items/{$item->id}/toggle"
         );
         $this->assertFalse($item->refresh()->is_bought);
     }
@@ -74,7 +74,7 @@ class ShoppingListApiTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)->putJson(
-            "/api/shopping-lists/{$list->id}/items/{$item->id}",
+            "/api/v1/shopping-lists/{$list->id}/items/{$item->id}",
             ['name' => 'Молоко 3.2%', 'quantity' => 2]
         );
 
@@ -96,7 +96,7 @@ class ShoppingListApiTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)->deleteJson(
-            "/api/shopping-lists/{$list->id}/items/{$item->id}"
+            "/api/v1/shopping-lists/{$list->id}/items/{$item->id}"
         );
 
         $response->assertStatus(200);
@@ -113,7 +113,7 @@ class ShoppingListApiTest extends TestCase
             'status' => 'active', 'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($intruder)->getJson("/api/shopping-lists/{$list->id}");
+        $response = $this->actingAs($intruder)->getJson("/api/v1/shopping-lists/{$list->id}");
 
         $response->assertStatus(403);
     }
@@ -130,7 +130,7 @@ class ShoppingListApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($user)->getJson("/api/shopping-lists/{$list->id}");
+        $response = $this->actingAs($user)->getJson("/api/v1/shopping-lists/{$list->id}");
 
         $response->assertStatus(200)
             ->assertJsonPath('data.name', 'Мой список');
@@ -148,7 +148,7 @@ class ShoppingListApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($intruder)->getJson("/api/shopping-lists/{$list->id}");
+        $response = $this->actingAs($intruder)->getJson("/api/v1/shopping-lists/{$list->id}");
 
         $this->assertTrue(
             in_array($response->status(), [403, 404]),
@@ -168,7 +168,7 @@ class ShoppingListApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($user)->deleteJson("/api/shopping-lists/{$list->id}");
+        $response = $this->actingAs($user)->deleteJson("/api/v1/shopping-lists/{$list->id}");
 
         $this->assertTrue(
             in_array($response->status(), [200, 204, 404]),
@@ -190,7 +190,7 @@ class ShoppingListApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($intruder)->deleteJson("/api/shopping-lists/{$list->id}");
+        $response = $this->actingAs($intruder)->deleteJson("/api/v1/shopping-lists/{$list->id}");
 
         $this->assertTrue(
             in_array($response->status(), [403, 404]),
@@ -212,13 +212,13 @@ class ShoppingListApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $this->actingAs($user)->postJson("/api/shopping-lists/{$list->id}/items", [
+        $this->actingAs($user)->postJson("/api/v1/shopping-lists/{$list->id}/items", [
             'name' => 'Молоко',
             'quantity' => 1,
             'unit' => 'pcs',
         ]);
 
-        $response = $this->actingAs($user)->getJson("/api/shopping-lists/{$list->id}/history");
+        $response = $this->actingAs($user)->getJson("/api/v1/shopping-lists/{$list->id}/history");
 
         $response->assertStatus(200)
             ->assertJsonStructure(['data']);
@@ -236,7 +236,7 @@ class ShoppingListApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($intruder)->postJson("/api/shopping-lists/{$list->id}/items", [
+        $response = $this->actingAs($intruder)->postJson("/api/v1/shopping-lists/{$list->id}/items", [
             'name' => 'Молоко',
             'quantity' => 1,
             'unit' => 'pcs',

@@ -33,7 +33,7 @@ class BudgetApiTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)->getJson(
-            '/api/budgets/status?month=' . Carbon::now()->month . '&year=' . Carbon::now()->year
+            '/api/v1/budgets/status?month=' . Carbon::now()->month . '&year=' . Carbon::now()->year
         );
 
         $response->assertStatus(200)
@@ -73,7 +73,7 @@ class BudgetApiTest extends TestCase
             'transaction_date' => '2026-11-15',
         ]);
 
-        $response = $this->actingAs($user)->getJson('/api/budgets/status?month=12&year=2026');
+        $response = $this->actingAs($user)->getJson('/api/v1/budgets/status?month=12&year=2026');
 
         $response->assertStatus(200)
             ->assertJsonFragment([
@@ -86,7 +86,7 @@ class BudgetApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->getJson('/api/budgets/status?month=13&year=2026');
+        $response = $this->actingAs($user)->getJson('/api/v1/budgets/status?month=13&year=2026');
 
         $response->assertStatus(400);
     }

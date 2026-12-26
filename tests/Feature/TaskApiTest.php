@@ -25,7 +25,7 @@ class TaskApiTest extends TestCase
             'color' => '#3B82F6',
         ]);
 
-        $response = $this->actingAs($user)->postJson('/api/tasks', [
+        $response = $this->actingAs($user)->postJson('/api/v1/tasks', [
             'title' => 'Подготовить отчёт',
             'description' => 'Квартальный отчёт',
             'task_category_id' => $category->id,
@@ -45,7 +45,7 @@ class TaskApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->postJson('/api/tasks', [
+        $response = $this->actingAs($user)->postJson('/api/v1/tasks', [
             'title' => 'Купить молоко',
             'priority' => 'medium',
             'status' => 'todo',
@@ -60,7 +60,7 @@ class TaskApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->postJson('/api/tasks', [
+        $response = $this->actingAs($user)->postJson('/api/v1/tasks', [
             'description' => 'Без заголовка',
             'priority' => 'medium',
             'status' => 'todo',
@@ -75,7 +75,7 @@ class TaskApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->postJson('/api/tasks', [
+        $response = $this->actingAs($user)->postJson('/api/v1/tasks', [
             'title' => 'Тест',
             'priority' => 'ultra',
             'status' => 'todo',
@@ -116,7 +116,7 @@ class TaskApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($user)->getJson('/api/tasks');
+        $response = $this->actingAs($user)->getJson('/api/v1/tasks');
 
         $response->assertStatus(200)
             ->assertJsonCount(2, 'data')
@@ -143,7 +143,7 @@ class TaskApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($user)->getJson('/api/tasks?status=todo');
+        $response = $this->actingAs($user)->getJson('/api/v1/tasks?status=todo');
 
         $response->assertStatus(200)
             ->assertJsonCount(1, 'data')
@@ -163,7 +163,7 @@ class TaskApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($user)->patchJson("/api/tasks/{$task->id}/status", [
+        $response = $this->actingAs($user)->patchJson("/api/v1/tasks/{$task->id}/status", [
             'status' => 'done', // ✅ Используем строковое значение Enum
         ]);
 
@@ -184,7 +184,7 @@ class TaskApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($user)->patchJson("/api/tasks/{$task->id}/status", [
+        $response = $this->actingAs($user)->patchJson("/api/v1/tasks/{$task->id}/status", [
             'status' => 'invalid_status',
         ]);
 
@@ -205,7 +205,7 @@ class TaskApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($intruder)->patchJson("/api/tasks/{$task->id}/status", [
+        $response = $this->actingAs($intruder)->patchJson("/api/v1/tasks/{$task->id}/status", [
             'status' => 'done',
         ]);
 
@@ -228,7 +228,7 @@ class TaskApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($user)->deleteJson("/api/tasks/{$task->id}");
+        $response = $this->actingAs($user)->deleteJson("/api/v1/tasks/{$task->id}");
 
         $this->assertTrue(
             in_array($response->status(), [200, 204, 404]),
@@ -251,7 +251,7 @@ class TaskApiTest extends TestCase
             'visibility' => 'private',
         ]);
 
-        $response = $this->actingAs($intruder)->deleteJson("/api/tasks/{$task->id}");
+        $response = $this->actingAs($intruder)->deleteJson("/api/v1/tasks/{$task->id}");
 
         $this->assertTrue(
             in_array($response->status(), [403, 404]),
