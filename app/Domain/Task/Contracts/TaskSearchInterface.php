@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Task\Contracts;
 
-use App\Application\Task\DTOs\TaskSearchCriteria;
+use App\Domain\Task\DTOs\TaskSearchCriteria;
 use App\Models\Task;
 use Illuminate\Pagination\LengthAwarePaginator;
 

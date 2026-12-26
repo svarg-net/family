@@ -19,6 +19,7 @@
         "spiral/roadrunner-http": "^4.2"
     },
     "require-dev": {
+        "deptrac/deptrac": "^4.7",
         "dg/bypass-finals": "^1.11",
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.0",

@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Application\Task\Actions\SearchTasksAction;
-use App\Application\Task\DTOs\TaskSearchCriteria;
 use App\Domain\Task\Contracts\TaskSearchInterface;
+use App\Domain\Task\DTOs\TaskSearchCriteria;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Mockery;

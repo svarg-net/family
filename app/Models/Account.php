@@ -6,7 +6,7 @@ namespace App\Models;
 
 use App\Domain\Account\Enums\AccountType;
 use App\Domain\Transaction\ValueObjects\Money;
-use App\Domain\Transaction\ValueObjects\MoneyCast;
+use App\Infrastructure\Database\Casts\MoneyCast;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
