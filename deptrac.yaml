@@ -1,0 +1,75 @@
+deptrac:
+  paths:
+    - ./app
+  layers:
+    - name: Domain
+      collectors:
+        - type: directory
+          value: app/Domain/.*
+    - name: Application
+      collectors:
+        - type: directory
+          value: app/Application/.*
+    - name: EloquentCasts
+      collectors:
+        - type: directory
+          value: app/Infrastructure/Database/Casts/.*
+    - name: Infrastructure
+      collectors:
+        - type: bool
+          must:
+            - type: directory
+              value: app/Infrastructure/.*
+          must_not:
+            - type: directory
+              value: app/Infrastructure/Database/Casts/.*
+    - name: Presentation
+      collectors:
+        - type: directory
+          value: app/Presentation/.*
+    - name: Models
+      collectors:
+        - type: directory
+          value: app/Models/.*
+    - name: LaravelDataStructures
+      collectors:
+        - type: classNameRegex
+          value: '#^(Illuminate\\Support\\Collection|Illuminate\\Pagination\\LengthAwarePaginator)$#'
+    - name: Laravel
+      collectors:
+        - type: classNameRegex
+          value: '#^(Illuminate|Laravel|Carbon|Symfony)\\(?!Support\\Collection$|Pagination\\LengthAwarePaginator$)#'
+
+  ruleset:
+    Models:
+      - Models
+      - Domain
+      - EloquentCasts
+      - LaravelDataStructures
+      - Laravel
+    Domain:
+      - Domain
+      - Models
+      - LaravelDataStructures
+    EloquentCasts:
+      - Domain
+      - Models
+      - Laravel
+    Application:
+      - Domain
+      - Models
+      - LaravelDataStructures
+      - Laravel
+    Infrastructure:
+      - Domain
+      - Application
+      - EloquentCasts
+      - Models
+      - LaravelDataStructures
+      - Laravel
+    Presentation:
+      - Application
+      - Domain
+      - Models
+      - LaravelDataStructures
+      - Laravel

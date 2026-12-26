@@ -2,13 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Application\Task\DTOs\TaskSearchCriteria;
+use App\Domain\Task\DTOs\TaskSearchCriteria;
 use App\Domain\Task\Enums\TaskStatus;
 use App\Infrastructure\Elasticsearch\Repositories\ElasticTaskSearchRepository;
 use App\Models\Family;
 use App\Models\Task;
 use App\Models\User;
-use Elastic\Elasticsearch\Client;
 use Elastic\Elasticsearch\ClientInterface;
 use Elastic\Elasticsearch\Exception\ClientResponseException;
 use Illuminate\Foundation\Testing\RefreshDatabase;

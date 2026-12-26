@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Elasticsearch\Repositories;
 
-use App\Application\Task\DTOs\TaskSearchCriteria;
 use App\Domain\Task\Contracts\TaskSearchInterface;
+use App\Domain\Task\DTOs\TaskSearchCriteria;
 use App\Models\Task;
 use Elastic\Elasticsearch\ClientInterface;
 use Elastic\Elasticsearch\Exception\ClientResponseException;

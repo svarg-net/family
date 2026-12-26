@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Application\Task\DTOs;
+namespace App\Domain\Task\DTOs;
 
 use App\Domain\Task\Enums\TaskStatus;
 

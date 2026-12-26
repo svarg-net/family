@@ -5,8 +5,8 @@ declare(strict_types=1);
 
 namespace App\Application\Task\Actions;
 
-use App\Application\Task\DTOs\TaskSearchCriteria;
 use App\Domain\Task\Contracts\TaskSearchInterface;
+use App\Domain\Task\DTOs\TaskSearchCriteria;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 final readonly class SearchTasksAction

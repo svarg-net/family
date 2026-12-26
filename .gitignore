@@ -28,3 +28,5 @@ Thumbs.db
 rr
 .rr.yaml
 api.json
+# Deptrac
+.deptrac.cache
