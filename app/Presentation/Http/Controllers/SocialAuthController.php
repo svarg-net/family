@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Http\Controllers;
 
 use App\Application\Auth\Actions\SocialAuthAction;
+use App\Presentation\Http\Resources\UserResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
@@ -39,12 +40,10 @@ final readonly class SocialAuthController
             $result = $this->socialAuthAction->execute($provider, $socialUser);
 
             return response()->json([
-                'user' => [
-                    'id' => $result['user']->id,
-                    'name' => $result['user']->name,
-                    'email' => $result['user']->email,
+                'data' => [
+                    'user' => new UserResource($result['user']),
+                    'token' => $result['token'],
                 ],
-                'token' => $result['token'],
             ], 200);
         } catch (Throwable $e) {
             Log::warning('OAuth authentication failed', [
