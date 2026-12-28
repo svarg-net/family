@@ -9,6 +9,8 @@ use App\Application\Account\Actions\DeleteAccountAction;
 use App\Application\Account\Actions\UpdateAccountAction;
 use App\Domain\Account\Contracts\AccountRepositoryInterface;
 use App\Domain\Transaction\Contracts\TransactionRepositoryInterface;
+use App\Models\Account;
+use App\Models\User;
 use App\Presentation\Http\Controllers\Concerns\HasAuthenticatedUser;
 use App\Presentation\Http\Requests\CreateAccountRequest;
 use App\Presentation\Http\Requests\UpdateAccountRequest;
@@ -36,7 +38,6 @@ final readonly class AccountController
     }
 
     /**
-     * GET /api/accounts
      * Список счетов пользователя (личные + семейные)
      */
     public function index(Request $request): AnonymousResourceCollection
@@ -52,7 +53,6 @@ final readonly class AccountController
     }
 
     /**
-     * GET /api/accounts/{id}
      * Один счёт с балансом и последними транзакциями
      */
     public function show(int $id, Request $request): JsonResource
@@ -64,9 +64,7 @@ final readonly class AccountController
             abort(404, 'Счёт не найден');
         }
 
-        if ($account->user_id !== $user->id) {
-            abort(403, 'Доступ запрещён');
-        }
+        $this->authorizeView($account, $user);
 
         return new AccountResource($account);
     }
@@ -139,9 +137,7 @@ final readonly class AccountController
             abort(404, 'Счёт не найден');
         }
 
-        if ($account->user_id !== $user->id) {
-            abort(403, 'Доступ запрещён');
-        }
+        $this->authorizeView($account, $user);
 
         $type = $request->query('type');
         $perPage = max(1, min((int) $request->query('per_page', 20), 100));
@@ -159,5 +155,20 @@ final readonly class AccountController
         );
 
         return TransactionResource::collection($paginated);
+    }
+
+    private function authorizeView(Account $account, User $user): void
+    {
+        if ($account->user_id === $user->id) {
+            return;
+        }
+
+        $isFamilyMember = $account->visibility === 'family'
+            && $account->family_id !== null
+            && $account->family?->members()->where('users.id', $user->id)->exists();
+
+        if (!$isFamilyMember) {
+            abort(403, 'Доступ запрещён');
+        }
     }
 }

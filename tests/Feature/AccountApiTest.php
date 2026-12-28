@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Account;
+use App\Models\Family;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -209,5 +210,76 @@ class AccountApiTest extends TestCase
         );
 
         $this->assertNotNull(Account::find($account->id));
+    }
+
+    public function test_family_member_can_view_shared_family_account(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+
+        $family = Family::create([
+            'name' => 'Семья',
+            'owner_id' => $owner->id,
+            'invite_code' => 'FAM1234567',
+        ]);
+        $family->members()->attach($owner->id, ['role' => 'owner']);
+        $family->members()->attach($member->id, ['role' => 'member']);
+
+        $sharedAccount = Account::create([
+            'user_id' => $owner->id,
+            'family_id' => $family->id,
+            'name' => 'Общий бюджет',
+            'type' => 'bank',
+            'balance' => 50000,
+            'currency' => 'RUB',
+            'visibility' => 'family',
+        ]);
+
+        // Участник видит семейный счёт в общем списке и при фильтрации по family_id
+        $this->actingAs($member)
+            ->getJson("/api/v1/accounts?family_id={$family->id}")
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Общий бюджет');
+
+        // Участник может открыть карточку семейного счёта
+        $this->actingAs($member)
+            ->getJson("/api/v1/accounts/{$sharedAccount->id}")
+            ->assertStatus(200)
+            ->assertJsonPath('data.id', $sharedAccount->id);
+    }
+
+    public function test_stranger_cannot_view_other_family_accounts_via_family_id_filter(): void
+    {
+        $owner = User::factory()->create();
+        $stranger = User::factory()->create();
+
+        $family = Family::create([
+            'name' => 'Чужая семья',
+            'owner_id' => $owner->id,
+            'invite_code' => 'STR1234567',
+        ]);
+        $family->members()->attach($owner->id, ['role' => 'owner']);
+
+        $sharedAccount = Account::create([
+            'user_id' => $owner->id,
+            'family_id' => $family->id,
+            'name' => 'Секретный счёт семьи',
+            'type' => 'bank',
+            'balance' => 100000,
+            'currency' => 'RUB',
+            'visibility' => 'family',
+        ]);
+
+        // Перебор чужого family_id возвращает пустой список
+        $this->actingAs($stranger)
+            ->getJson("/api/v1/accounts?family_id={$family->id}")
+            ->assertStatus(200)
+            ->assertJsonCount(0, 'data');
+
+        // Прямой доступ по ID чужого семейного счёта запрещён (403)
+        $this->actingAs($stranger)
+            ->getJson("/api/v1/accounts/{$sharedAccount->id}")
+            ->assertStatus(403);
     }
 }
