@@ -11,6 +11,34 @@ class FamilyApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_can_get_user_families_list(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $myFamily = Family::create([
+            'name' => 'Моя семья',
+            'owner_id' => $user->id,
+            'invite_code' => 'MYFAM12345',
+        ]);
+        $myFamily->members()->attach($user->id, ['role' => 'owner']);
+
+        $otherFamily = Family::create([
+            'name' => 'Чужая семья',
+            'owner_id' => $otherUser->id,
+            'invite_code' => 'OTH1234567',
+        ]);
+        $otherFamily->members()->attach($otherUser->id, ['role' => 'owner']);
+
+        $response = $this->actingAs($user)->getJson('/api/v1/families');
+
+        $response->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Моя семья')
+            ->assertJsonPath('data.0.members_count', 1);
+    }
+
+
     public function test_can_create_family_and_become_owner(): void
     {
         $user = User::factory()->create();

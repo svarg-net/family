@@ -22,6 +22,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 final readonly class FamilyController
 {
@@ -34,6 +35,22 @@ final readonly class FamilyController
         private RemoveFamilyMemberAction $removeFamilyMemberAction
     ) {
     }
+
+    /**
+     * Список семей текущего пользователя
+     */
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $user = $this->getAuthenticatedUser($request);
+
+        $families = $user->families()
+            ->with('owner')
+            ->withCount('members')
+            ->get();
+
+        return FamilyResource::collection($families);
+    }
+
 
     public function store(CreateFamilyRequest $request): JsonResponse
     {
