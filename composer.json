@@ -58,7 +58,12 @@
         ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
-            "@php artisan test"
+            "DB_DATABASE=laravel_api_test php artisan test"
+        ],
+        "check": [
+            "@php vendor/bin/phpstan analyse --memory-limit=1G",
+            "@php vendor/bin/deptrac analyse --no-progress",
+            "@test"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
