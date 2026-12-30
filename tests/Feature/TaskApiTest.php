@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Family;
 use App\Models\Task;
 use App\Models\TaskCategory;
 use App\Models\User;
@@ -259,5 +260,118 @@ class TaskApiTest extends TestCase
         );
 
         $this->assertNotNull(Task::find($task->id));
+    }
+
+    // ========== UPDATE TASK ==========
+
+    public function test_can_update_own_task_and_clear_nullable_fields(): void
+    {
+        $user = User::factory()->create();
+        $category = TaskCategory::create([
+            'user_id' => $user->id,
+            'name' => 'Работа',
+            'color' => '#3B82F6',
+        ]);
+
+        $task = Task::create([
+            'user_id' => $user->id,
+            'title' => 'Старый заголовок',
+            'description' => 'Старое описание',
+            'status' => 'todo',
+            'priority' => 'low',
+            'visibility' => 'private',
+            'task_category_id' => $category->id,
+        ]);
+
+        $response = $this->actingAs($user)->putJson("/api/v1/tasks/{$task->id}", [
+            'title' => 'Обновлённый заголовок',
+            'description' => null,
+            'priority' => 'high',
+            'status' => 'in_progress',
+            'task_category_id' => null,
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.title', 'Обновлённый заголовок')
+            ->assertJsonPath('data.description', null)
+            ->assertJsonPath('data.priority', 'high')
+            ->assertJsonPath('data.status', 'in_progress')
+            ->assertJsonPath('data.category_id', null);
+
+        $task->refresh();
+        $this->assertEquals('Обновлённый заголовок', $task->title);
+        $this->assertNull($task->description);
+        $this->assertNull($task->task_category_id);
+    }
+
+    public function test_family_member_can_update_shared_family_task(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+
+        $family = Family::create([
+            'name' => 'Семья',
+            'owner_id' => $owner->id,
+            'invite_code' => 'TASK123456',
+        ]);
+        $family->members()->attach($owner->id, ['role' => 'owner']);
+        $family->members()->attach($member->id, ['role' => 'member']);
+
+        $task = Task::create([
+            'user_id' => $owner->id,
+            'family_id' => $family->id,
+            'title' => 'Купить продукты',
+            'status' => 'todo',
+            'priority' => 'medium',
+            'visibility' => 'family',
+        ]);
+
+        $response = $this->actingAs($member)->putJson("/api/v1/tasks/{$task->id}", [
+            'title' => 'Купить продукты на неделю',
+            'assigned_to' => $member->id,
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.title', 'Купить продукты на неделю')
+            ->assertJsonPath('data.assigned_to', $member->id);
+    }
+
+    public function test_stranger_cannot_update_other_users_task(): void
+    {
+        $owner = User::factory()->create();
+        $intruder = User::factory()->create();
+
+        $task = Task::create([
+            'user_id' => $owner->id,
+            'title' => 'Личная задача',
+            'status' => 'todo',
+            'priority' => 'medium',
+            'visibility' => 'private',
+        ]);
+
+        $response = $this->actingAs($intruder)->putJson("/api/v1/tasks/{$task->id}", [
+            'title' => 'Взлом',
+        ]);
+
+        $response->assertStatus(403);
+    }
+
+    public function test_cannot_change_task_visibility_to_family_without_family_id(): void
+    {
+        $user = User::factory()->create();
+
+        $task = Task::create([
+            'user_id' => $user->id,
+            'title' => 'Личная задача',
+            'status' => 'todo',
+            'priority' => 'medium',
+            'visibility' => 'private',
+        ]);
+
+        $response = $this->actingAs($user)->putJson("/api/v1/tasks/{$task->id}", [
+            'visibility' => 'family',
+        ]);
+
+        $response->assertStatus(400);
     }
 }

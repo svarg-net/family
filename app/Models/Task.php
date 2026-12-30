@@ -48,6 +48,7 @@ class Task extends Model
             'assigned_to' => 'integer',
             'status' => TaskStatus::class,
             'priority' => TaskPriority::class,
+            'visibility' => TaskVisibility::class,
         ];
     }
 
